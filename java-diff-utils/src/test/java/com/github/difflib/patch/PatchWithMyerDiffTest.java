@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.github.difflib.DiffUtils;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -72,6 +73,29 @@ public class PatchWithMyerDiffTest {
 				} catch (PatchFailedException e) {
 						fail(e.getMessage());
 				}
+		}
+
+		@Test
+		public void mergeConflictPreservesRemainingLinesOfShortTarget() throws PatchFailedException {
+				Patch<String> patch = DiffUtils.diff(Arrays.asList("prefix", "old1", "old2"), Arrays.asList("prefix", "new"))
+								.withConflictOutput(CONFLICT_PRODUCES_MERGE_CONFLICT);
+				List<String> target = new ArrayList<>(Arrays.asList("prefix", "local"));
+
+				patch.applyToExisting(target);
+
+				assertEquals(
+								Arrays.asList("prefix", "<<<<<< HEAD", "local", "======", "old1", "old2", ">>>>>>> PATCH"),
+								target);
+		}
+
+		@Test
+		public void mergeConflictAtEndOfTargetHasEmptyHeadSide() throws PatchFailedException {
+				Patch<String> patch = DiffUtils.diff(Arrays.asList("prefix", "old"), Arrays.asList("prefix", "new"))
+								.withConflictOutput(CONFLICT_PRODUCES_MERGE_CONFLICT);
+
+				assertEquals(
+								Arrays.asList("prefix", "<<<<<< HEAD", "======", "old", ">>>>>>> PATCH"),
+								patch.applyTo(Arrays.asList("prefix")));
 		}
 
 		@Test
