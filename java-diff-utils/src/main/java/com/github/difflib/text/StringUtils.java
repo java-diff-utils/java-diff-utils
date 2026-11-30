@@ -22,13 +22,17 @@ import java.util.List;
 final class StringUtils {
 
 		/**
-		 * Replaces all opening and closing tags with <code>&lt;</code> or <code>&gt;</code>.
+		 * Replaces the HTML meta characters <code>&lt;</code>, <code>&gt;</code>,
+		 * <code>&quot;</code> and <code>'</code> with their entities.
 		 *
 		 * @param str
-		 * @return str with some HTML meta characters escaped.
+		 * @return str with its HTML meta characters escaped.
 		 */
 		public static String htmlEntites(String str) {
-				return str.replace("<", "&lt;").replace(">", "&gt;");
+				return str.replace("<", "&lt;")
+								.replace(">", "&gt;")
+								.replace("\"", "&quot;")
+								.replace("'", "&#39;");
 		}
 
 		public static String normalize(String str) {

@@ -35,11 +35,21 @@ public class StringUtilsTest {
 		}
 
 		/**
+		 * Quotes are HTML meta characters as well, so they have to be encoded too.
+		 */
+		@Test
+		public void testHtmlEntitesEscapesQuotes() {
+				assertEquals("&lt;a href=&quot;x&quot;&gt;", StringUtils.htmlEntites("<a href=\"x\">"));
+				assertEquals("it&#39;s", StringUtils.htmlEntites("it's"));
+		}
+
+		/**
 		 * Test of normalize method, of class StringUtils.
 		 */
 		@Test
 		public void testNormalize_String() {
 				assertEquals("    test", StringUtils.normalize("\ttest"));
+				assertEquals("&quot; onmouseover=&quot;alert(1)", StringUtils.normalize("\" onmouseover=\"alert(1)"));
 		}
 
 		/**
