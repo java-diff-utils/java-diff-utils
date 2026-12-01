@@ -18,6 +18,7 @@ package com.github.difflib.unifieddiff;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.difflib.patch.AbstractDelta;
@@ -59,6 +60,24 @@ public class UnifiedDiffReaderTest {
 								.containsExactly(
 												"src/test/java/net/sf/jsqlparser/statement/select/SelectTest.java",
 												"src/test/java/net/sf/jsqlparser/statement/select/SelectTest.java");
+		}
+
+		@Test
+		public void testParseFileNamesWithTooFewTokens() {
+				// a "diff" command line that does not carry both file names must be
+				// reported as a parser error instead of crashing with an
+				// ArrayIndexOutOfBoundsException
+				assertThrows(UnifiedDiffParserException.class, () -> UnifiedDiffReader.parseFileNames("diff a b"));
+				assertThrows(UnifiedDiffParserException.class, () -> UnifiedDiffReader.parseFileNames("diff x"));
+		}
+
+		@Test
+		public void testParseUnifiedDiffWithShortDiffCommandLine() {
+				String diff = "diff a b\n--- a\n+++ b\n@@ -1 +1 @@\n-a\n+b\n";
+				assertThrows(
+								UnifiedDiffParserException.class,
+								() -> UnifiedDiffReader.parseUnifiedDiff(
+												new ByteArrayInputStream(diff.getBytes(StandardCharsets.UTF_8))));
 		}
 
 		@Test

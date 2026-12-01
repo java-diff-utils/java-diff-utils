@@ -221,6 +221,9 @@ public final class UnifiedDiffReader {
 
 		static String[] parseFileNames(String line) {
 				String[] split = line.split(" ");
+				if (split.length < 4) {
+						throw new UnifiedDiffParserException("expected a diff command line with two file names, but got: " + line);
+				}
 				return new String[] {split[2].replaceAll("^a/", ""), split[3].replaceAll("^b/", "")};
 		}
 
