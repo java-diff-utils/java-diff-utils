@@ -84,8 +84,7 @@ public class PatchWithMyerDiffTest {
 				patch.applyToExisting(target);
 
 				assertEquals(
-								Arrays.asList("prefix", "<<<<<< HEAD", "local", "======", "old1", "old2", ">>>>>>> PATCH"),
-								target);
+								Arrays.asList("prefix", "<<<<<< HEAD", "local", "======", "old1", "old2", ">>>>>>> PATCH"), target);
 		}
 
 		@Test
