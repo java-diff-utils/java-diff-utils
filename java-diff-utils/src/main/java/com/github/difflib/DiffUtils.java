@@ -96,7 +96,8 @@ public final class DiffUtils {
 		 * @return The patch describing the difference between the original and revised strings. Never {@code null}.
 		 */
 		public static Patch<String> diff(String sourceText, String targetText, DiffAlgorithmListener progress) {
-				return DiffUtils.diff(Arrays.asList(sourceText.split("\n")), Arrays.asList(targetText.split("\n")), progress);
+				return DiffUtils.diff(
+								Arrays.asList(sourceText.split("\n", -1)), Arrays.asList(targetText.split("\n", -1)), progress);
 		}
 
 		/**

@@ -246,4 +246,15 @@ public class DiffUtilsTest {
 
 				assertEquals(1, patch.getDeltas().size());
 		}
+
+		@Test
+		void testDiffIssue250() {
+				assertThat(DiffUtils.diff("a\nb\n", "a\nb\n\n", null).getDeltas())
+								.as("trailing linefeeds may not be skipped")
+								.hasSize(1);
+
+				assertThat(DiffUtils.diff("a\nb", "a\nb\n", null).getDeltas())
+								.as("trailing linefeeds may not be skipped")
+								.hasSize(1);
+		}
 }
