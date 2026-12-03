@@ -208,20 +208,19 @@ public final class Patch<T> implements Serializable {
 		 */
 		public static final ConflictOutput<String> CONFLICT_PRODUCES_MERGE_CONFLICT =
 						(VerifyChunk verifyChunk, AbstractDelta<String> delta, List<String> result) -> {
-								if (result.size() > delta.getSource().getPosition()) {
-										List<String> orgData = new ArrayList<>();
+								int position = delta.getSource().getPosition();
+								if (position <= result.size()) {
+										int lineCount = Math.min(delta.getSource().size(), result.size() - position);
+										List<String> conflictingLines = result.subList(position, position + lineCount);
+										List<String> conflict = new ArrayList<>();
+										conflict.add("<<<<<< HEAD");
+										conflict.addAll(conflictingLines);
+										conflict.add("======");
+										conflict.addAll(delta.getSource().getLines());
+										conflict.add(">>>>>>> PATCH");
 
-										for (int i = 0; i < delta.getSource().size(); i++) {
-												orgData.add(result.get(delta.getSource().getPosition()));
-												result.remove(delta.getSource().getPosition());
-										}
-
-										orgData.add(0, "<<<<<< HEAD");
-										orgData.add("======");
-										orgData.addAll(delta.getSource().getLines());
-										orgData.add(">>>>>>> PATCH");
-
-										result.addAll(delta.getSource().getPosition(), orgData);
+										conflictingLines.clear();
+										result.addAll(position, conflict);
 
 								} else {
 										throw new UnsupportedOperationException(
