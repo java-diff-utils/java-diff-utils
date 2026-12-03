@@ -457,7 +457,8 @@ public final class UnifiedDiffUtils {
 						String[] orgSp = org.split(",");
 						map.put("orgRow", Integer.valueOf(orgSp[0].substring(1)));
 						map.put("orgDel", Integer.valueOf(orgSp[1]));
-						String[] revSp = org.split(",");
+						String rev = sp[2];
+						String[] revSp = rev.split(",");
 						map.put("revRow", Integer.valueOf(revSp[0].substring(1)));
 						map.put("revAdd", Integer.valueOf(revSp[1]));
 				}

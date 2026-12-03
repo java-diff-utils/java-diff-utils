@@ -88,7 +88,9 @@ public class UnifiedDiffReaderTest {
 
 				assertTrue(matcher.find());
 				assertEquals("189", matcher.group(1));
+				assertEquals("6", matcher.group(2));
 				assertEquals("189", matcher.group(3));
+				assertEquals("7", matcher.group(4));
 		}
 
 		@Test
@@ -99,7 +101,9 @@ public class UnifiedDiffReaderTest {
 
 				assertTrue(matcher.find());
 				assertEquals("189", matcher.group(1));
+				assertEquals("6", matcher.group(2));
 				assertEquals("189", matcher.group(3));
+				assertEquals("7", matcher.group(4));
 		}
 
 		@Test
@@ -110,7 +114,9 @@ public class UnifiedDiffReaderTest {
 
 				assertTrue(matcher.find());
 				assertEquals("1", matcher.group(1));
+				assertEquals("27", matcher.group(2));
 				assertEquals("1", matcher.group(3));
+				assertEquals("27", matcher.group(4));
 		}
 
 		@Test
