@@ -51,6 +51,18 @@ public class DiffRowGeneratorTest {
 								Collections.singletonList("    test"), generator.normalizeLines(Collections.singletonList("\ttest")));
 		}
 
+		/**
+		 * The default line normalizer has to encode quotes as well, so that a
+		 * generated row cannot close an attribute value it is rendered into.
+		 */
+		@Test
+		public void testNormalize_ListEncodesQuotes() {
+				DiffRowGenerator generator = DiffRowGenerator.create().build();
+				assertEquals(
+								Collections.singletonList("&quot; onmouseover=&quot;alert(1)"),
+								generator.normalizeLines(Collections.singletonList("\" onmouseover=\"alert(1)")));
+		}
+
 		@Test
 		public void testGenerator_Default2() {
 				String first = "anything \n \nother";
