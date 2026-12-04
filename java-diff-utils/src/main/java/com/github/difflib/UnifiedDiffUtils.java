@@ -456,11 +456,11 @@ public final class UnifiedDiffUtils {
 						String org = sp[1];
 						String[] orgSp = org.split(",");
 						map.put("orgRow", Integer.valueOf(orgSp[0].substring(1)));
-						map.put("orgDel", Integer.valueOf(orgSp[1]));
+						map.put("orgDel", orgSp.length > 1 ? Integer.valueOf(orgSp[1]) : 1);
 						String rev = sp[2];
 						String[] revSp = rev.split(",");
 						map.put("revRow", Integer.valueOf(revSp[0].substring(1)));
-						map.put("revAdd", Integer.valueOf(revSp[1]));
+						map.put("revAdd", revSp.length > 1 ? Integer.valueOf(revSp[1]) : 1);
 				}
 				return map;
 		}
