@@ -449,18 +449,18 @@ public final class UnifiedDiffUtils {
 		}
 
 		// Parse the line containing @@ to get the modified line number to delete or add a few lines
-		private static Map<String, Integer> getRowMap(String str) {
+		static Map<String, Integer> getRowMap(String str) {
 				Map<String, Integer> map = new HashMap<>();
 				if (str.startsWith("@@")) {
 						String[] sp = str.split(" ");
 						String org = sp[1];
 						String[] orgSp = org.split(",");
 						map.put("orgRow", Integer.valueOf(orgSp[0].substring(1)));
-						map.put("orgDel", Integer.valueOf(orgSp[1]));
+						map.put("orgDel", orgSp.length > 1 ? Integer.valueOf(orgSp[1]) : 1);
 						String rev = sp[2];
 						String[] revSp = rev.split(",");
 						map.put("revRow", Integer.valueOf(revSp[0].substring(1)));
-						map.put("revAdd", Integer.valueOf(revSp[1]));
+						map.put("revAdd", revSp.length > 1 ? Integer.valueOf(revSp[1]) : 1);
 				}
 				return map;
 		}
