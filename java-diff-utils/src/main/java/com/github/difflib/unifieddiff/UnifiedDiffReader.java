@@ -113,7 +113,7 @@ public final class UnifiedDiffReader {
 
 				String line = READER.readLine();
 				while (line != null) {
-						String headerTxt = "";
+						StringBuilder headerTxt = new StringBuilder();
 						LOG.log(Level.FINE, "header parsing");
 						while (line != null) {
 								LOG.log(Level.FINE, "parsing line {0}", line);
@@ -138,12 +138,12 @@ public final class UnifiedDiffReader {
 												CHUNK)) {
 										break;
 								} else {
-										headerTxt += line + "\n";
+										headerTxt.append(line).append("\n");
 								}
 								line = READER.readLine();
 						}
-						if (!"".equals(headerTxt)) {
-								data.setHeader(headerTxt);
+						if (headerTxt.length() > 0) {
+								data.setHeader(headerTxt.toString());
 						}
 						if (line != null && !CHUNK.validLine(line)) {
 								initFileIfNecessary();
@@ -198,14 +198,14 @@ public final class UnifiedDiffReader {
 				}
 
 				if (READER.ready()) {
-						String tailTxt = "";
+						StringBuilder tailTxt = new StringBuilder();
 						while (READER.ready()) {
 								if (tailTxt.length() > 0) {
-										tailTxt += "\n";
+										tailTxt.append("\n");
 								}
-								tailTxt += READER.readLine();
+								tailTxt.append(READER.readLine());
 						}
-						data.setTailTxt(tailTxt);
+						data.setTailTxt(tailTxt.toString());
 				}
 
 				return data;
