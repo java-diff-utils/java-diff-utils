@@ -60,12 +60,14 @@ public final class DiffRowGenerator {
 		public static final Function<String, String> LINE_NORMALIZER_FOR_HTML = StringUtils::normalize;
 
 		/**
-		 * Splitting lines by character to achieve char by char diff checking.
+		 * Splits a line into individual Unicode code points for inline diffs.
 		 */
 		public static final Function<String, List<String>> SPLITTER_BY_CHARACTER = line -> {
 				List<String> list = new ArrayList<>(line.length());
-				for (Character character : line.toCharArray()) {
-						list.add(character.toString());
+				for (int start = 0; start < line.length(); ) {
+						int end = start + Character.charCount(line.codePointAt(start));
+						list.add(line.substring(start, end));
+						start = end;
 				}
 				return list;
 		};
