@@ -94,6 +94,25 @@ public class DiffRowGeneratorTest {
 		}
 
 		@Test
+		public void testInlineDiffKeepsSupplementaryCharactersTogether() {
+				String oldCharacter = "\uD83D\uDE00";
+				String newCharacter = "\uD83D\uDE03";
+				DiffRowGenerator generator = DiffRowGenerator.create().showInlineDiffs(true).build();
+
+				List<DiffRow> rows = generator.generateDiffRows(
+								Collections.singletonList("before " + oldCharacter + " after"),
+								Collections.singletonList("before " + newCharacter + " after"));
+
+				assertEquals(1, rows.size());
+				assertEquals(
+								"before <span class=\"editOldInline\">" + oldCharacter + "</span> after",
+								rows.get(0).getOldLine());
+				assertEquals(
+								"before <span class=\"editNewInline\">" + newCharacter + "</span> after",
+								rows.get(0).getNewLine());
+		}
+
+		@Test
 		public void testGenerator_IgnoreWhitespaces() {
 				String first = "anything \n \nother\nmore lines";
 				String second = "anything\n\nother\nsome more lines";
