@@ -65,6 +65,21 @@ class ChunkConstructorTest {
 		}
 
 		@Test
+		void arrayConstructorCopiesLines() {
+				String[] lines = {"first", "second"};
+				Chunk<String> chunk = new Chunk<>(0, lines);
+				String[] linesWithChangePositions = {"first", "second"};
+				Chunk<String> chunkWithChangePositions =
+								new Chunk<>(0, linesWithChangePositions, Arrays.asList(0));
+
+				lines[0] = "changed";
+				linesWithChangePositions[0] = "changed";
+
+				assertEquals(Arrays.asList("first", "second"), chunk.getLines());
+				assertEquals(Arrays.asList("first", "second"), chunkWithChangePositions.getLines());
+		}
+
+		@Test
 		void listConstructorCopiesLines() {
 				List<String> lines = new ArrayList<>(Arrays.asList("first", "second"));
 				int position = 5;
