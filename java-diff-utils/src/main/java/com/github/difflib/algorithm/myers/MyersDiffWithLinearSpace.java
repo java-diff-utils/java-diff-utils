@@ -85,30 +85,30 @@ public class MyersDiffWithLinearSpace<T> implements DiffAlgorithmI<T> {
 										++i;
 										++j;
 								} else {
-										// TODO: compress these commands.
 										if (end1 - start1 > end2 - start2) {
-												// script.append(new DeleteCommand<>(left.charAt(i)));
+												int nextOriginal = j == end2 ? end1 : i + 1;
 												if (data.script.isEmpty()
 																|| data.script.get(data.script.size() - 1).endOriginal != i
 																|| data.script.get(data.script.size() - 1).deltaType != DeltaType.DELETE) {
-														data.script.add(new Change(DeltaType.DELETE, i, i + 1, j, j));
+														data.script.add(new Change(DeltaType.DELETE, i, nextOriginal, j, j));
 												} else {
 														data.script.set(
 																		data.script.size() - 1,
-																		data.script.get(data.script.size() - 1).withEndOriginal(i + 1));
+																		data.script.get(data.script.size() - 1).withEndOriginal(nextOriginal));
 												}
-												++i;
+												i = nextOriginal;
 										} else {
+												int nextRevised = i == end1 ? end2 : j + 1;
 												if (data.script.isEmpty()
 																|| data.script.get(data.script.size() - 1).endRevised != j
 																|| data.script.get(data.script.size() - 1).deltaType != DeltaType.INSERT) {
-														data.script.add(new Change(DeltaType.INSERT, i, i, j, j + 1));
+														data.script.add(new Change(DeltaType.INSERT, i, i, j, nextRevised));
 												} else {
 														data.script.set(
 																		data.script.size() - 1,
-																		data.script.get(data.script.size() - 1).withEndRevised(j + 1));
+																		data.script.get(data.script.size() - 1).withEndRevised(nextRevised));
 												}
-												++j;
+												j = nextRevised;
 										}
 								}
 						}
