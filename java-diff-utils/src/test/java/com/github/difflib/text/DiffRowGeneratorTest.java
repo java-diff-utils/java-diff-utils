@@ -9,6 +9,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.github.difflib.DiffUtils;
 import com.github.difflib.algorithm.myers.MyersDiffWithLinearSpace;
 import com.github.difflib.patch.AbstractDelta;
+import com.github.difflib.patch.ChangeDelta;
+import com.github.difflib.patch.Chunk;
+import com.github.difflib.patch.Patch;
 import com.github.difflib.text.deltamerge.DeltaMergeUtils;
 import com.github.difflib.text.deltamerge.InlineDeltaMergeInfo;
 import java.io.File;
@@ -18,6 +21,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -824,6 +828,153 @@ public class DiffRowGeneratorTest {
 				//                });
 
 				assertThat(txt).isEqualTo("EQUAL EQUAL EQUAL CHANGE CHANGE CHANGE EQUAL EQUAL EQUAL");
+		}
+
+		@Test
+		public void testInlineDiffKeepsRevisedTrailingEmptyRows() {
+				assertThat(inlineChangeRows(
+												inlineChangeGenerator().decompressDeltas(false).build(),
+												Collections.singletonList("old"),
+												Arrays.asList("new", "", "")))
+								.containsExactly(
+												new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
+		}
+
+		@Test
+		public void testInlineDiffKeepsOriginalTrailingEmptyRows() {
+				assertThat(inlineChangeRows(
+												inlineChangeGenerator().decompressDeltas(false).build(),
+												Arrays.asList("old", "", ""),
+												Collections.singletonList("new")))
+								.containsExactly(
+												new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
+		}
+
+		@Test
+		public void testInlineDiffKeepsTrailingEmptyRowsOnBothSides() {
+				assertThat(inlineChangeRows(
+												inlineChangeGenerator().decompressDeltas(false).build(),
+												Arrays.asList("old", "", ""),
+												Arrays.asList("new", "")))
+								.containsExactly(
+												new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
+		}
+
+		@Test
+		public void testInlineDiffKeepsAllEmptyRowsInChangedChunk() {
+				assertThat(inlineChangeRows(
+												inlineChangeGenerator().decompressDeltas(false).build(),
+												Collections.singletonList("old"),
+												Arrays.asList("", "", "")))
+								.containsExactly(
+												new DiffRow(DiffRow.Tag.CHANGE, "~old~", ""),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
+		}
+
+		@Test
+		public void testInlineDiffNonEmptyChangedRows() {
+				assertThat(inlineChangeRows(
+												inlineChangeGenerator().decompressDeltas(false).build(),
+												Arrays.asList("old", "a"),
+												Arrays.asList("new", "b")))
+								.containsExactly(
+												new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"),
+												new DiffRow(DiffRow.Tag.CHANGE, "~a~", "*b*"),
+												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
+		}
+
+		@Test
+		public void testInlineDiffDefaultDeltaDecompressionWithTrailingEmptyRows() {
+				assertThat(inlineChangeRows(
+												inlineChangeGenerator().build(),
+												Collections.singletonList("old"),
+												Arrays.asList("new", "", "")))
+								.containsExactly(
+												new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"),
+												new DiffRow(DiffRow.Tag.INSERT, "", "**"),
+												new DiffRow(DiffRow.Tag.INSERT, "", "**"),
+												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
+		}
+
+		@Test
+		public void testInlineDiffSingleLineAndEmptyInputs() {
+				DiffRowGenerator generator =
+								inlineChangeGenerator().decompressDeltas(false).build();
+				assertThat(generator.generateDiffRows(Collections.singletonList("old"), Collections.singletonList("new")))
+								.containsExactly(new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"));
+				assertThat(generator.generateDiffRows(Collections.singletonList(""), Collections.singletonList("new")))
+								.containsExactly(new DiffRow(DiffRow.Tag.CHANGE, "", "*new*"));
+				assertThat(generator.generateDiffRows(Collections.singletonList("old"), Collections.singletonList("")))
+								.containsExactly(new DiffRow(DiffRow.Tag.CHANGE, "~old~", ""));
+				assertThat(generator.generateDiffRows(Collections.singletonList(""), Collections.singletonList("")))
+								.containsExactly(new DiffRow(DiffRow.Tag.EQUAL, "", ""));
+				assertThat(generator.generateDiffRows(Collections.emptyList(), Collections.emptyList()))
+								.isEmpty();
+		}
+
+		@Test
+		public void testInlineDiffClosingTagLinefeedDoesNotAddRow() {
+				DiffRowGenerator generator = DiffRowGenerator.create()
+								.showInlineDiffs(true)
+								.decompressDeltas(false)
+								.oldTag(f -> f ? "~" : "~\n")
+								.newTag(f -> "*")
+								.build();
+				assertThat(generator.generateDiffRows(Collections.singletonList("old"), Collections.singletonList("new")))
+								.containsExactly(new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"));
+		}
+
+		@Test
+		public void testInlineDiffRevisedClosingTagLinefeedDoesNotAddRow() {
+				assertThat(inlineChangeRows(
+												inlineChangeGenerator()
+																.decompressDeltas(false)
+																.newTag(f -> f ? "*" : "*\n")
+																.build(),
+												Collections.singletonList("old"),
+												Collections.singletonList("new")))
+								.containsExactly(
+												new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"),
+												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
+		}
+
+		@Test
+		public void testInlineDiffKeepsInteriorAndNonEmptyRenderedRows() {
+				assertThat(inlineChangeRows(
+												inlineChangeGenerator()
+																.decompressDeltas(false)
+																.oldTag(f -> f ? "~" : "~\n\nend\n")
+																.build(),
+												Collections.singletonList("old"),
+												Collections.singletonList("new")))
+								.containsExactly(
+												new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.CHANGE, "end", ""),
+												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
+		}
+
+		private DiffRowGenerator.Builder inlineChangeGenerator() {
+				return DiffRowGenerator.create().showInlineDiffs(true).oldTag(f -> "~").newTag(f -> "*");
+		}
+
+		private List<DiffRow> inlineChangeRows(DiffRowGenerator generator, List<String> original, List<String> revised) {
+				Patch<String> patch = new Patch<>();
+				patch.addDelta(new ChangeDelta<>(new Chunk<>(0, original), new Chunk<>(0, revised)));
+				List<String> lines = new ArrayList<>(original);
+				lines.add("tail");
+				return generator.generateDiffRows(lines, patch);
 		}
 
 		@Test

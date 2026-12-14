@@ -493,8 +493,15 @@ public final class DiffRowGenerator {
 
 				List<String> original = Arrays.asList(origResult.toString().split("\n"));
 				List<String> revised = Arrays.asList(revResult.toString().split("\n"));
+				int rowCount = Math.max(original.size(), revised.size());
+				if (!decompressDeltas && !mergeOriginalRevised) {
+						// Restore missing input rows without adding rows for trailing linefeeds in tags.
+						rowCount = Math.max(
+										rowCount,
+										Math.max(delta.getSource().size(), delta.getTarget().size()));
+				}
 				List<DiffRow> diffRows = new ArrayList<>();
-				for (int j = 0; j < Math.max(original.size(), revised.size()); j++) {
+				for (int j = 0; j < rowCount; j++) {
 						diffRows.add(buildDiffRowWithoutNormalizing(
 										Tag.CHANGE, original.size() > j ? original.get(j) : "", revised.size() > j ? revised.get(j) : ""));
 				}
