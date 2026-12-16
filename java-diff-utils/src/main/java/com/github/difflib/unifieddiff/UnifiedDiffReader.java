@@ -75,8 +75,11 @@ public final class UnifiedDiffReader {
 						new UnifiedDiffLine(true, "^Binary\\sfiles\\s/dev/null\\sand\\sb/(.+)\\sdiffer", this::processBinaryAdded);
 		private final UnifiedDiffLine BINARY_DELETED = new UnifiedDiffLine(
 						true, "^Binary\\sfiles\\sa/(.+)\\sand\\s/dev/null\\sdiffer", this::processBinaryDeleted);
-		private final UnifiedDiffLine BINARY_EDITED =
-						new UnifiedDiffLine(true, "^Binary\\sfiles\\sa/(.+)\\sand\\sb/(.+)\\sdiffer", this::processBinaryEdited);
+		// the atomic group pins the split to the last "\sand\sb/" in the line. without
+		// it a line that repeats that separator and never reaches " differ" makes the matcher
+		// retry every earlier separator position, which is quadratic in the length of the line.
+		private final UnifiedDiffLine BINARY_EDITED = new UnifiedDiffLine(
+						true, "^Binary\\sfiles\\sa/(?>(.+)\\sand\\sb/)(.+)\\sdiffer", this::processBinaryEdited);
 		private final UnifiedDiffLine CHUNK = new UnifiedDiffLine(false, UNIFIED_DIFF_CHUNK_REGEXP, this::processChunk);
 		private final UnifiedDiffLine LINE_NORMAL = new UnifiedDiffLine("^\\s", this::processNormalLine);
 		private final UnifiedDiffLine LINE_DEL = new UnifiedDiffLine("^-", this::processDelLine);
