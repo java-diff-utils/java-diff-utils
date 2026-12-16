@@ -191,6 +191,9 @@ public final class UnifiedDiffReader {
 												break;
 										}
 								}
+								// the data lines of a chunk can end before the counts of its header are
+								// reached, so close the chunk here instead of discarding what was read
+								finalizeChunk();
 								line = READER.readLine();
 
 								line = checkForNoNewLineAtTheEndOfTheFile(line);
