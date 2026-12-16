@@ -26,6 +26,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -236,7 +238,8 @@ public final class UnifiedDiffReader {
 		private static final Logger LOG = Logger.getLogger(UnifiedDiffReader.class.getName());
 
 		/**
-		 * To parse a diff file use this method.
+		 * To parse a diff file use this method. The data is decoded as UTF-8, the encoding diff and
+		 * git write their output in.
 		 *
 		 * @param stream This is the diff file data.
 		 * @return In a UnifiedDiff structure this diff file data is returned.
@@ -244,7 +247,21 @@ public final class UnifiedDiffReader {
 		 * @throws UnifiedDiffParserException
 		 */
 		public static UnifiedDiff parseUnifiedDiff(InputStream stream) throws IOException, UnifiedDiffParserException {
-				UnifiedDiffReader parser = new UnifiedDiffReader(new BufferedReader(new InputStreamReader(stream)));
+				return parseUnifiedDiff(stream, StandardCharsets.UTF_8);
+		}
+
+		/**
+		 * To parse a diff file that is encoded in something other than UTF-8 use this method.
+		 *
+		 * @param stream This is the diff file data.
+		 * @param charset The encoding of the diff file data.
+		 * @return In a UnifiedDiff structure this diff file data is returned.
+		 * @throws IOException
+		 * @throws UnifiedDiffParserException
+		 */
+		public static UnifiedDiff parseUnifiedDiff(InputStream stream, Charset charset)
+						throws IOException, UnifiedDiffParserException {
+				UnifiedDiffReader parser = new UnifiedDiffReader(new BufferedReader(new InputStreamReader(stream, charset)));
 				return parser.parse();
 		}
 

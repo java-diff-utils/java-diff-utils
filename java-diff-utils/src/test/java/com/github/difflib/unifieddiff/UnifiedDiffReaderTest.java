@@ -610,4 +610,31 @@ public class UnifiedDiffReaderTest {
 						assertThat(diff.getFiles()).isEmpty();
 				});
 		}
+
+		@Test
+		public void testParseUnifiedDiffDecodesUtf8() throws IOException {
+				// diff tools emit the file bytes unchanged, so a UTF-8 working tree produces a UTF-8
+				// diff. decoding it with the JVM default charset mangles names and content instead.
+				String text = "--- a/caf\u00e9.txt\n+++ b/caf\u00e9.txt\n@@ -1 +1 @@\n-Gr\u00fc\u00dfe\n+Gr\u00fc\u00dfe!\n";
+				UnifiedDiff diff =
+								UnifiedDiffReader.parseUnifiedDiff(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+
+				UnifiedDiffFile file = diff.getFiles().get(0);
+				assertThat(file.getFromFile()).isEqualTo("caf\u00e9.txt");
+				AbstractDelta<String> delta = file.getPatch().getDeltas().get(0);
+				assertThat(delta.getSource().getLines()).containsExactly("Gr\u00fc\u00dfe");
+				assertThat(delta.getTarget().getLines()).containsExactly("Gr\u00fc\u00dfe!");
+		}
+
+		@Test
+		public void testParseUnifiedDiffWithExplicitCharset() throws IOException {
+				// a diff written in another encoding stays readable through the charset overload
+				String text = "--- a/caf\u00e9.txt\n+++ b/caf\u00e9.txt\n@@ -1 +1 @@\n-Gr\u00fc\u00dfe\n+Gr\u00fc\u00dfe!\n";
+				UnifiedDiff diff = UnifiedDiffReader.parseUnifiedDiff(
+								new ByteArrayInputStream(text.getBytes(StandardCharsets.ISO_8859_1)), StandardCharsets.ISO_8859_1);
+
+				UnifiedDiffFile file = diff.getFiles().get(0);
+				assertThat(file.getFromFile()).isEqualTo("caf\u00e9.txt");
+				assertThat(file.getPatch().getDeltas().get(0).getSource().getLines()).containsExactly("Gr\u00fc\u00dfe");
+		}
 }
