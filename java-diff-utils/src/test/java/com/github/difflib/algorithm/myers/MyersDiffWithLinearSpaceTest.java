@@ -19,7 +19,9 @@ import static java.util.stream.Collectors.toList;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.github.difflib.DiffUtils;
+import com.github.difflib.algorithm.Change;
 import com.github.difflib.algorithm.DiffAlgorithmListener;
+import com.github.difflib.patch.DeltaType;
 import com.github.difflib.patch.Patch;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,6 +34,25 @@ import org.junit.jupiter.api.Test;
  * @author tw
  */
 public class MyersDiffWithLinearSpaceTest {
+
+		@Test
+		public void testTrailingEditsAfterCommonPrefix() {
+				List<String> prefix = Arrays.asList("a", "b");
+				List<String> extended = Arrays.asList("a", "b", "c", "d", "e");
+				MyersDiffWithLinearSpace<String> algorithm = new MyersDiffWithLinearSpace<>();
+
+				List<Change> insert = algorithm.computeDiff(prefix, extended, null);
+				assertEquals(1, insert.size());
+				assertEquals(DeltaType.INSERT, insert.get(0).deltaType);
+				assertEquals(2, insert.get(0).startRevised);
+				assertEquals(5, insert.get(0).endRevised);
+
+				List<Change> delete = algorithm.computeDiff(extended, prefix, null);
+				assertEquals(1, delete.size());
+				assertEquals(DeltaType.DELETE, delete.get(0).deltaType);
+				assertEquals(2, delete.get(0).startOriginal);
+				assertEquals(5, delete.get(0).endOriginal);
+		}
 
 		@Test
 		public void testDiffMyersExample1Forward() {

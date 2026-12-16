@@ -70,6 +70,7 @@ public class UnifiedDiffRoundTripTest {
 								patchLines.stream().collect(joining("\n")).getBytes()));
 
 				final Patch<String> p = unifiedDiff.getFiles().get(0).getPatch();
+				assertEquals(1, p.getDeltas().size());
 				try {
 						DiffUtils.patch(baseLines, p);
 				} catch (PatchFailedException e) {

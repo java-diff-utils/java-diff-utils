@@ -550,6 +550,19 @@ public class UnifiedDiffReaderTest {
 		}
 
 		@Test
+		public void testParseChunkTruncatedBeforeItsHeaderCounts() throws IOException, PatchFailedException {
+				// the chunk header claims more lines than the diff carries, which must not
+				// make the parser drop the data lines it did read
+				String text = "--- a/f\n+++ b/f\n@@ -1,20 +1,20 @@\n-one\n+ONE\n two\n";
+				UnifiedDiff diff =
+								UnifiedDiffReader.parseUnifiedDiff(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+
+				Patch<String> patch = diff.getFiles().get(0).getPatch();
+				assertThat(patch.getDeltas()).hasSize(1);
+				assertThat(patch.applyTo(Arrays.asList("one", "two"))).containsExactly("ONE", "two");
+    }
+  
+    @Test
 		public void testParseLargeHeaderAndTail() {
 				// Like git format-patch output: commit message preamble, one hunk, signature tail.
 				final int lines = 50_000;
