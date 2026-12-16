@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -549,6 +550,37 @@ public class UnifiedDiffReaderTest {
 		}
 
 		@Test
+		public void testParseLargeHeaderAndTail() {
+				// Like git format-patch output: commit message preamble, one hunk, signature tail.
+				final int lines = 50_000;
+				final String headerLine = "commit message body line";
+				final String tailLine = "trailing signature line";
+
+				StringBuilder text = new StringBuilder();
+				for (int i = 0; i < lines; i++) {
+						text.append(headerLine).append("\n");
+				}
+				text.append("diff --git a/f.txt b/f.txt\n");
+				text.append("--- a/f.txt\n");
+				text.append("+++ b/f.txt\n");
+				text.append("@@ -1 +1 @@\n");
+				text.append("-a\n");
+				text.append("+b\n");
+				text.append("-- \n");
+				for (int i = 0; i < lines; i++) {
+						text.append(tailLine).append("\n");
+				}
+				final byte[] data = text.toString().getBytes(StandardCharsets.UTF_8);
+
+				UnifiedDiff diff = assertTimeoutPreemptively(
+								Duration.ofSeconds(10), () -> UnifiedDiffReader.parseUnifiedDiff(new ByteArrayInputStream(data)));
+
+				assertThat(diff.getHeader()).hasSize(lines * (headerLine.length() + 1));
+				assertThat(diff.getTail()).hasSize(lines * tailLine.length() + lines - 1);
+				assertThat(diff.getFiles().get(0).getFromFile()).isEqualTo("f.txt");
+    }
+  
+    @Test
 		public void testParseBinaryFilesLineWithRepeatedSeparator() {
 				// the "Binary files" rule is tried on every header line, so a line that keeps its
 				// prefix and repeats " and b/" without ever reaching " differ" reaches the matcher
