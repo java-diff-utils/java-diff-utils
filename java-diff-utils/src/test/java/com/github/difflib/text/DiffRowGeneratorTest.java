@@ -97,7 +97,8 @@ public class DiffRowGeneratorTest {
 		public void testInlineDiffKeepsSupplementaryCharactersTogether() {
 				String oldCharacter = "\uD83D\uDE00";
 				String newCharacter = "\uD83D\uDE03";
-				DiffRowGenerator generator = DiffRowGenerator.create().showInlineDiffs(true).build();
+				DiffRowGenerator generator =
+								DiffRowGenerator.create().showInlineDiffs(true).build();
 
 				List<DiffRow> rows = generator.generateDiffRows(
 								Collections.singletonList("before " + oldCharacter + " after"),

@@ -69,8 +69,7 @@ class ChunkConstructorTest {
 				String[] lines = {"first", "second"};
 				Chunk<String> chunk = new Chunk<>(0, lines);
 				String[] linesWithChangePositions = {"first", "second"};
-				Chunk<String> chunkWithChangePositions =
-								new Chunk<>(0, linesWithChangePositions, Arrays.asList(0));
+				Chunk<String> chunkWithChangePositions = new Chunk<>(0, linesWithChangePositions, Arrays.asList(0));
 
 				lines[0] = "changed";
 				linesWithChangePositions[0] = "changed";
