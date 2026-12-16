@@ -75,8 +75,11 @@ public final class UnifiedDiffReader {
 						new UnifiedDiffLine(true, "^Binary\\sfiles\\s/dev/null\\sand\\sb/(.+)\\sdiffer", this::processBinaryAdded);
 		private final UnifiedDiffLine BINARY_DELETED = new UnifiedDiffLine(
 						true, "^Binary\\sfiles\\sa/(.+)\\sand\\s/dev/null\\sdiffer", this::processBinaryDeleted);
-		private final UnifiedDiffLine BINARY_EDITED =
-						new UnifiedDiffLine(true, "^Binary\\sfiles\\sa/(.+)\\sand\\sb/(.+)\\sdiffer", this::processBinaryEdited);
+		// the atomic group pins the split to the last "\sand\sb/" in the line. without
+		// it a line that repeats that separator and never reaches " differ" makes the matcher
+		// retry every earlier separator position, which is quadratic in the length of the line.
+		private final UnifiedDiffLine BINARY_EDITED = new UnifiedDiffLine(
+						true, "^Binary\\sfiles\\sa/(?>(.+)\\sand\\sb/)(.+)\\sdiffer", this::processBinaryEdited);
 		private final UnifiedDiffLine CHUNK = new UnifiedDiffLine(false, UNIFIED_DIFF_CHUNK_REGEXP, this::processChunk);
 		private final UnifiedDiffLine LINE_NORMAL = new UnifiedDiffLine("^\\s", this::processNormalLine);
 		private final UnifiedDiffLine LINE_DEL = new UnifiedDiffLine("^-", this::processDelLine);
@@ -113,7 +116,7 @@ public final class UnifiedDiffReader {
 
 				String line = READER.readLine();
 				while (line != null) {
-						String headerTxt = "";
+						StringBuilder headerTxt = new StringBuilder();
 						LOG.log(Level.FINE, "header parsing");
 						while (line != null) {
 								LOG.log(Level.FINE, "parsing line {0}", line);
@@ -138,12 +141,12 @@ public final class UnifiedDiffReader {
 												CHUNK)) {
 										break;
 								} else {
-										headerTxt += line + "\n";
+										headerTxt.append(line).append("\n");
 								}
 								line = READER.readLine();
 						}
-						if (!"".equals(headerTxt)) {
-								data.setHeader(headerTxt);
+						if (headerTxt.length() > 0) {
+								data.setHeader(headerTxt.toString());
 						}
 						if (line != null && !CHUNK.validLine(line)) {
 								initFileIfNecessary();
@@ -201,14 +204,14 @@ public final class UnifiedDiffReader {
 				}
 
 				if (READER.ready()) {
-						String tailTxt = "";
+						StringBuilder tailTxt = new StringBuilder();
 						while (READER.ready()) {
 								if (tailTxt.length() > 0) {
-										tailTxt += "\n";
+										tailTxt.append("\n");
 								}
-								tailTxt += READER.readLine();
+								tailTxt.append(READER.readLine());
 						}
-						data.setTailTxt(tailTxt);
+						data.setTailTxt(tailTxt.toString());
 				}
 
 				return data;
