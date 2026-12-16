@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.difflib.patch.AbstractDelta;
@@ -577,5 +578,23 @@ public class UnifiedDiffReaderTest {
 				assertThat(diff.getHeader()).hasSize(lines * (headerLine.length() + 1));
 				assertThat(diff.getTail()).hasSize(lines * tailLine.length() + lines - 1);
 				assertThat(diff.getFiles().get(0).getFromFile()).isEqualTo("f.txt");
+    }
+  
+    @Test
+		public void testParseBinaryFilesLineWithRepeatedSeparator() {
+				// the "Binary files" rule is tried on every header line, so a line that keeps its
+				// prefix and repeats " and b/" without ever reaching " differ" reaches the matcher
+				// through parseUnifiedDiff. 256 KB of it took about 53 seconds before the fix.
+				StringBuilder line = new StringBuilder("Binary files a/");
+				for (int i = 0; i < 32000; i++) {
+						line.append(" and b/A");
+				}
+				String text = line.append("\n").toString();
+
+				assertTimeout(Duration.ofSeconds(10), () -> {
+						UnifiedDiff diff =
+										UnifiedDiffReader.parseUnifiedDiff(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+						assertThat(diff.getFiles()).isEmpty();
+				});
 		}
 }
