@@ -560,9 +560,9 @@ public class UnifiedDiffReaderTest {
 				Patch<String> patch = diff.getFiles().get(0).getPatch();
 				assertThat(patch.getDeltas()).hasSize(1);
 				assertThat(patch.applyTo(Arrays.asList("one", "two"))).containsExactly("ONE", "two");
-    }
-  
-    @Test
+		}
+
+		@Test
 		public void testParseLargeHeaderAndTail() {
 				// Like git format-patch output: commit message preamble, one hunk, signature tail.
 				final int lines = 50_000;
