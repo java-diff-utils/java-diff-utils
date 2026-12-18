@@ -81,7 +81,7 @@ public final class UnifiedDiffReader {
 		private final UnifiedDiffLine BINARY_EDITED = new UnifiedDiffLine(
 						true, "^Binary\\sfiles\\sa/(?>(.+)\\sand\\sb/)(.+)\\sdiffer", this::processBinaryEdited);
 		private final UnifiedDiffLine CHUNK = new UnifiedDiffLine(false, UNIFIED_DIFF_CHUNK_REGEXP, this::processChunk);
-		private final UnifiedDiffLine LINE_NORMAL = new UnifiedDiffLine("^\\s", this::processNormalLine);
+		private final UnifiedDiffLine LINE_NORMAL = new UnifiedDiffLine("^(\\s|$)", this::processNormalLine);
 		private final UnifiedDiffLine LINE_DEL = new UnifiedDiffLine("^-", this::processDelLine);
 		private final UnifiedDiffLine LINE_ADD = new UnifiedDiffLine("^\\+", this::processAddLine);
 
@@ -350,7 +350,8 @@ public final class UnifiedDiffReader {
 		}
 
 		private void processNormalLine(MatchResult match, String line) {
-				String cline = line.substring(1);
+				// the space of an empty context line may be missing (diff --suppress-blank-empty)
+				String cline = line.isEmpty() ? line : line.substring(1);
 				originalTxt.add(cline);
 				revisedTxt.add(cline);
 				delLineIdx++;
