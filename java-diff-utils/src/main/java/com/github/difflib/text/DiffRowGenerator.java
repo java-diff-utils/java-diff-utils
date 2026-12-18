@@ -494,7 +494,9 @@ public final class DiffRowGenerator {
 				List<String> original = Arrays.asList(origResult.toString().split("\n"));
 				List<String> revised = Arrays.asList(revResult.toString().split("\n"));
 				int rowCount = Math.max(original.size(), revised.size());
-				if (!decompressDeltas && !mergeOriginalRevised) {
+				// Merged text can collapse original line breaks, so only side-by-side rows
+				// have a minimum count determined by the input chunks.
+				if (!mergeOriginalRevised) {
 						// Restore missing input rows without adding rows for trailing linefeeds in tags.
 						rowCount = Math.max(
 										rowCount,

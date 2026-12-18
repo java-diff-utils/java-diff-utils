@@ -101,7 +101,8 @@ public class DiffRowGeneratorTest {
 		public void testInlineDiffKeepsSupplementaryCharactersTogether() {
 				String oldCharacter = "\uD83D\uDE00";
 				String newCharacter = "\uD83D\uDE03";
-				DiffRowGenerator generator = DiffRowGenerator.create().showInlineDiffs(true).build();
+				DiffRowGenerator generator =
+								DiffRowGenerator.create().showInlineDiffs(true).build();
 
 				List<DiffRow> rows = generator.generateDiffRows(
 								Collections.singletonList("before " + oldCharacter + " after"),
@@ -908,7 +909,17 @@ public class DiffRowGeneratorTest {
 		}
 
 		@Test
-		public void testInlineDiffSingleLineAndEmptyInputs() {
+		public void testInlineDiffDefaultDecompressionKeepsEqualSizeTrailingEmptyRows() {
+				assertThat(inlineChangeRows(
+												inlineChangeGenerator().build(), Arrays.asList("old", ""), Arrays.asList("new", "")))
+								.containsExactly(
+												new DiffRow(DiffRow.Tag.CHANGE, "~old~", "*new*"),
+												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
+												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
+		}
+
+		@Test
+		public void testInlineDiffSingleLineAndEmptyInputControls() {
 				DiffRowGenerator generator =
 								inlineChangeGenerator().decompressDeltas(false).build();
 				assertThat(generator.generateDiffRows(Collections.singletonList("old"), Collections.singletonList("new")))
@@ -963,18 +974,6 @@ public class DiffRowGeneratorTest {
 												new DiffRow(DiffRow.Tag.CHANGE, "", ""),
 												new DiffRow(DiffRow.Tag.CHANGE, "end", ""),
 												new DiffRow(DiffRow.Tag.EQUAL, "tail", "tail"));
-		}
-
-		private DiffRowGenerator.Builder inlineChangeGenerator() {
-				return DiffRowGenerator.create().showInlineDiffs(true).oldTag(f -> "~").newTag(f -> "*");
-		}
-
-		private List<DiffRow> inlineChangeRows(DiffRowGenerator generator, List<String> original, List<String> revised) {
-				Patch<String> patch = new Patch<>();
-				patch.addDelta(new ChangeDelta<>(new Chunk<>(0, original), new Chunk<>(0, revised)));
-				List<String> lines = new ArrayList<>(original);
-				lines.add("tail");
-				return generator.generateDiffRows(lines, patch);
 		}
 
 		@Test
@@ -1082,5 +1081,17 @@ public class DiffRowGeneratorTest {
 
 						System.out.println(rows);
 				}
+		}
+
+		private DiffRowGenerator.Builder inlineChangeGenerator() {
+				return DiffRowGenerator.create().showInlineDiffs(true).oldTag(f -> "~").newTag(f -> "*");
+		}
+
+		private List<DiffRow> inlineChangeRows(DiffRowGenerator generator, List<String> original, List<String> revised) {
+				Patch<String> patch = new Patch<>();
+				patch.addDelta(new ChangeDelta<>(new Chunk<>(0, original), new Chunk<>(0, revised)));
+				List<String> lines = new ArrayList<>(original);
+				lines.add("tail");
+				return generator.generateDiffRows(lines, patch);
 		}
 }
