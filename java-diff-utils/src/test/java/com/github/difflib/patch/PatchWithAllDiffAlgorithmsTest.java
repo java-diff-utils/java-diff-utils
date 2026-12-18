@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.Arrays;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
@@ -29,6 +30,24 @@ public class PatchWithAllDiffAlgorithmsTest {
 		@AfterAll
 		public static void afterAll() {
 				DiffUtils.withDefaultDiffAlgorithmFactory(MyersDiff.factory());
+		}
+
+		@ParameterizedTest
+		@MethodSource("provideAlgorithms")
+		public void testMultiLineEditsWithUnchangedSuffix(DiffAlgorithmFactory factory) throws PatchFailedException {
+				DiffUtils.withDefaultDiffAlgorithmFactory(factory);
+				List<Integer> source = Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+				List<Integer> revised = Arrays.asList(1, 11, 12, 2, 3, 6, 7, 13, 14, 15, 10);
+				Patch<Integer> patch = DiffUtils.diff(source, revised);
+
+				assertEquals(revised, patch.applyTo(source));
+				assertEquals(source, patch.restore(revised));
+
+				List<Integer> lines = new LinkedList<>(source);
+				patch.applyToExisting(lines);
+				assertEquals(revised, lines);
+				patch.restoreToExisting(lines);
+				assertEquals(source, lines);
 		}
 
 		@ParameterizedTest

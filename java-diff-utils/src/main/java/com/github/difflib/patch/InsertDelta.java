@@ -37,20 +37,14 @@ public final class InsertDelta<T> extends AbstractDelta<T> {
 
 		@Override
 		protected void applyTo(List<T> target) throws PatchFailedException {
-				int position = this.getSource().getPosition();
-				List<T> lines = this.getTarget().getLines();
-				for (int i = 0; i < lines.size(); i++) {
-						target.add(position + i, lines.get(i));
-				}
+				int position = getSource().getPosition();
+				insertLines(target, position, getTarget().getLines());
 		}
 
 		@Override
 		protected void restore(List<T> target) {
 				int position = getTarget().getPosition();
-				int size = getTarget().size();
-				for (int i = 0; i < size; i++) {
-						target.remove(position);
-				}
+				removeLines(target, position, getTarget().size());
 		}
 
 		@Override
