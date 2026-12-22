@@ -101,12 +101,20 @@ public class DiffRowGeneratorEqualitiesTest {
 								.processEqualities(DiffRowGenerator.LINE_NORMALIZER_FOR_HTML) //
 								.build();
 
-				final List<DiffRow> rows =
-								generator.generateDiffRows(Arrays.asList("<hello> wor\"ld"), Arrays.asList(">bye< wor\"ld"));
+				final List<DiffRow> rows = generator.generateDiffRows(
+								Arrays.asList(
+												"<hello> wor\"ld\nThe <quick> brown 'fox' jumps over the 'dog'.\nLorem ipsum >dolor< sit amet."),
+								Arrays.asList(">bye< wor\"ld\nThe 'fox' jumps over the <lazy> 'dog'."));
 
 				assertEquals(
 								"<span class=\"editOldInline\">&lt;HELLO</span>&gt;<span class=\"editNewInline\">BYE&lt;</span> WOR&quot;LD",
 								rows.get(0).getOldLine());
+				assertEquals(
+								"THE <span class=\"editOldInline\">&lt;QUICK&gt; BROWN </span>&#39;FOX&#39; JUMPS OVER THE <span class=\"editNewInline\">&lt;LAZY&gt; </span>&#39;DOG&#39;.",
+								rows.get(1).getOldLine());
+				assertEquals(
+								"<span class=\"editOldInline\">LOREM IPSUM &gt;DOLOR&lt; SIT AMET.</span>",
+								rows.get(2).getOldLine());
 		}
 
 		@Test
@@ -120,16 +128,28 @@ public class DiffRowGeneratorEqualitiesTest {
 								.processEqualities(DiffRowGenerator.LINE_NORMALIZER_FOR_HTML) //
 								.build();
 
-				final List<DiffRow> rows =
-								generator.generateDiffRows(Arrays.asList("<hello> wor\"ld"), Arrays.asList(">bye< wor\"ld"));
+				final List<DiffRow> rows = generator.generateDiffRows(
+								Arrays.asList(
+												"<hello> wor\"ld\nThe <quick> brown 'fox' jumps over the 'dog'.\nLorem ipsum >dolor< sit amet."),
+								Arrays.asList(">bye< wor\"ld\nThe 'fox' jumps over the <lazy> 'dog'."));
 
 				assertEquals(
 								"<span class=\"editOldInline\">&lt;HELLO</span>&gt; WOR&quot;LD",
 								rows.get(0).getOldLine());
+				assertEquals(
+								"THE <span class=\"editOldInline\">&lt;QUICK&gt; BROWN </span>&#39;FOX&#39; JUMPS OVER THE &#39;DOG&#39;.",
+								rows.get(1).getOldLine());
+				assertEquals(
+								"<span class=\"editOldInline\">LOREM IPSUM &gt;DOLOR&lt; SIT AMET.</span>",
+								rows.get(2).getOldLine());
 
 				assertEquals(
 								"&gt;<span class=\"editNewInline\">BYE&lt;</span> WOR&quot;LD",
 								rows.get(0).getNewLine());
+				assertEquals(
+								"THE &#39;FOX&#39; JUMPS OVER THE <span class=\"editNewInline\">&lt;LAZY&gt; </span>&#39;DOG&#39;.",
+								rows.get(1).getNewLine());
+				assertEquals("", rows.get(2).getNewLine());
 		}
 
 		@Test

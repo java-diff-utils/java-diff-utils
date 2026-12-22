@@ -415,21 +415,21 @@ public final class DiffRowGenerator {
 
 				if (equalityProcessor != null) {
 						if (mergeOriginalRevised) {
-								processEqualities(origList, inlineDeltas);
+								processEqualities(origList, inlineDeltas, AbstractDelta::getSource);
 						} else {
 								// DELETE and CHANGE deltas will affect the original list and the processDiffs() will be called for
 								// these parts. Call the equality processor for the other parts.
 								final List<AbstractDelta<String>> relevantDeltasForOrigList = inlineDeltas.stream()
 												.filter(d -> d.getType() == DeltaType.DELETE || d.getType() == DeltaType.CHANGE)
 												.collect(toList());
-								processEqualities(origList, relevantDeltasForOrigList);
+								processEqualities(origList, relevantDeltasForOrigList, AbstractDelta::getSource);
 
 								// INSERT and CHANGE deltas will affect the revised list and the processDiffs() will be called for these
 								// parts. Call the equality processor for the other parts.
 								final List<AbstractDelta<String>> relevantDeltasForRevList = inlineDeltas.stream()
 												.filter(d -> d.getType() == DeltaType.INSERT || d.getType() == DeltaType.CHANGE)
 												.collect(toList());
-								processEqualities(revList, relevantDeltasForRevList);
+								processEqualities(revList, relevantDeltasForRevList, AbstractDelta::getTarget);
 						}
 				}
 
@@ -525,12 +525,16 @@ public final class DiffRowGenerator {
 		 * Calls the equality processor on all elements of the given list that will not be affected by the deltas. The elements that are
 		 * affected by the deltas will be processed using the processDiff method.
 		 */
-		private void processEqualities(List<String> listToProcess, List<AbstractDelta<String>> inlineDeltas) {
+		private void processEqualities(
+						List<String> listToProcess,
+						List<AbstractDelta<String>> inlineDeltas,
+						Function<AbstractDelta<String>, Chunk<String>> chunkExtractor) {
 				for (int i = 0; i < listToProcess.size(); i++) {
 						final int finalI = i;
-						if (inlineDeltas.stream()
-										.noneMatch(d -> d.getSource().getPosition() <= finalI
-														&& d.getSource().getPosition() + d.getSource().size() > finalI)) {
+						if (inlineDeltas.stream().noneMatch(d -> {
+								final Chunk<String> chunk = chunkExtractor.apply(d);
+								return chunk.getPosition() <= finalI && chunk.getPosition() + chunk.size() > finalI;
+						})) {
 								listToProcess.set(i, equalityProcessor.apply(listToProcess.get(i)));
 						}
 				}
