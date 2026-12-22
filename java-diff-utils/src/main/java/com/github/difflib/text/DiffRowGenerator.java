@@ -527,12 +527,9 @@ public final class DiffRowGenerator {
 		 * affected by the deltas will be processed using the processDiff method.
 		 */
 		private void processEqualities(List<String> listToProcess, List<AbstractDelta<String>> inlineDeltas) {
-				final List<AbstractDelta<String>> relevantDeltasForOrigList = inlineDeltas.stream()
-								.filter(d -> d.getType() == DeltaType.DELETE || d.getType() == DeltaType.CHANGE)
-								.collect(Collectors.toList());
 				for (int i = 0; i < listToProcess.size(); i++) {
 						final int finalI = i;
-						if (relevantDeltasForOrigList.stream()
+						if (inlineDeltas.stream()
 										.noneMatch(d -> d.getSource().getPosition() <= finalI
 														&& d.getSource().getPosition() + d.getSource().size() > finalI)) {
 								listToProcess.set(i, equalityProcessor.apply(listToProcess.get(i)));
