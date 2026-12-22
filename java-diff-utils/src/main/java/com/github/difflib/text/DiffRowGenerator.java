@@ -34,6 +34,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * This class for generating DiffRows for side-by-sidy view. You can customize
@@ -413,6 +414,26 @@ public final class DiffRowGenerator {
 				List<AbstractDelta<String>> inlineDeltas =
 								inlineDeltaMerger.apply(new InlineDeltaMergeInfo(originalInlineDeltas, origList, revList));
 
+				if (equalityProcessor != null) {
+						if (mergeOriginalRevised) {
+								processEqualities(origList, inlineDeltas);
+						} else {
+								// DELETE and CHANGE deltas will affect the original list and the processDiffs() will be called for
+								// these parts. Call the equality processor for the other parts.
+								final List<AbstractDelta<String>> relevantDeltasForOrigList = inlineDeltas.stream()
+												.filter(d -> d.getType() == DeltaType.DELETE || d.getType() == DeltaType.CHANGE)
+												.collect(Collectors.toList());
+								processEqualities(origList, relevantDeltasForOrigList);
+
+								// INSERT and CHANGE deltas will affect the revised list and the processDiffs() will be called for these
+								// parts. Call the equality processor for the other parts.
+								final List<AbstractDelta<String>> relevantDeltasForRevList = inlineDeltas.stream()
+												.filter(d -> d.getType() == DeltaType.INSERT || d.getType() == DeltaType.CHANGE)
+												.collect(Collectors.toList());
+								processEqualities(revList, relevantDeltasForRevList);
+						}
+				}
+
 				Collections.reverse(inlineDeltas);
 				for (AbstractDelta<String> inlineDelta : inlineDeltas) {
 						Chunk<String> inlineOrig = inlineDelta.getSource();
@@ -499,6 +520,24 @@ public final class DiffRowGenerator {
 										Tag.CHANGE, original.size() > j ? original.get(j) : "", revised.size() > j ? revised.get(j) : ""));
 				}
 				return diffRows;
+		}
+
+		/**
+		 * Calls the equality processor on all elements of the given list that will not be affected by the deltas. The elements that are
+		 * affected by the deltas will be processed using the processDiff method.
+		 */
+		private void processEqualities(List<String> listToProcess, List<AbstractDelta<String>> inlineDeltas) {
+				final List<AbstractDelta<String>> relevantDeltasForOrigList = inlineDeltas.stream()
+								.filter(d -> d.getType() == DeltaType.DELETE || d.getType() == DeltaType.CHANGE)
+								.collect(Collectors.toList());
+				for (int i = 0; i < listToProcess.size(); i++) {
+						final int finalI = i;
+						if (relevantDeltasForOrigList.stream()
+										.noneMatch(d -> d.getSource().getPosition() <= finalI
+														&& d.getSource().getPosition() + d.getSource().size() > finalI)) {
+								listToProcess.set(i, equalityProcessor.apply(listToProcess.get(i)));
+						}
+				}
 		}
 
 		private String preprocessLine(String line) {

@@ -66,30 +66,70 @@ public class DiffRowGeneratorEqualitiesTest {
 		 */
 		@Test
 		public void testEqualitiesProcessedButInlineDiffStillPresent() {
-				DiffRowGenerator generator = DiffRowGenerator.create()
+				final DiffRowGenerator generator = DiffRowGenerator.create()
 								.showInlineDiffs(true)
 								.inlineDiffByWord(true)
 								.processEqualities(s -> "(" + s + ")")
 								.build();
 
-				List<DiffRow> rows = generator.generateDiffRows(Arrays.asList("hello world"), Arrays.asList("hello there"));
+				final List<DiffRow> rows =
+								generator.generateDiffRows(Arrays.asList("hello world"), Arrays.asList("hello there"));
 
-				DiffRow row = rows.get(0);
-
-				System.out.println("OLD = " + row.getOldLine());
-				System.out.println("NEW = " + row.getNewLine());
+				final DiffRow row = rows.get(0);
 
 				// Row must be CHANGE
 				assertEquals(DiffRow.Tag.CHANGE, row.getTag());
 
 				// Inline diff markup must appear
 				assertTrue(
-								row.getOldLine().contains("span") || row.getNewLine().contains("span"),
-								"Expected inline <span> diff markup in old or new line");
+								row.getOldLine().contains("span") && row.getNewLine().contains("span"),
+								"Expected inline <span> diff markup in old and new line");
 
-				// Equalities inside CHANGE row must NOT be wrapped by processEqualities
-				// Option 3 does NOT modify inline equalities
-				assertTrue(row.getOldLine().startsWith("hello "), "Equal (unchanged) inline segment should remain unchanged");
+				// Equalities inside CHANGE row must be wrapped by processEqualities
+				assertTrue(
+								row.getOldLine().startsWith("(hello)( )"), "Equal (unchanged) inline segment must have been processed");
+		}
+
+		@Test
+		public void testEqualitiesProcessedWithinInlineDiffsWithMerging() {
+				final DiffRowGenerator generator = DiffRowGenerator.create() //
+								.mergeOriginalRevised(true) //
+								.showInlineDiffs(true) //
+								.inlineDiffByWord(true) //
+								.lineNormalizer(String::toUpperCase) //
+								.processDiffs(DiffRowGenerator.LINE_NORMALIZER_FOR_HTML) //
+								.processEqualities(DiffRowGenerator.LINE_NORMALIZER_FOR_HTML) //
+								.build();
+
+				final List<DiffRow> rows =
+								generator.generateDiffRows(Arrays.asList("<hello> wor\"ld"), Arrays.asList(">bye< wor\"ld"));
+
+				assertEquals(
+								"<span class=\"editOldInline\">&lt;HELLO</span>&gt;<span class=\"editNewInline\">BYE&lt;</span> WOR&quot;LD",
+								rows.get(0).getOldLine());
+		}
+
+		@Test
+		public void testEqualitiesProcessedWithinInlineDiffsWithoutMerging() {
+				final DiffRowGenerator generator = DiffRowGenerator.create() //
+								.mergeOriginalRevised(false) //
+								.showInlineDiffs(true) //
+								.inlineDiffByWord(true) //
+								.lineNormalizer(String::toUpperCase) //
+								.processDiffs(DiffRowGenerator.LINE_NORMALIZER_FOR_HTML) //
+								.processEqualities(DiffRowGenerator.LINE_NORMALIZER_FOR_HTML) //
+								.build();
+
+				final List<DiffRow> rows =
+								generator.generateDiffRows(Arrays.asList("<hello> wor\"ld"), Arrays.asList(">bye< wor\"ld"));
+
+				assertEquals(
+								"<span class=\"editOldInline\">&lt;HELLO</span>&gt; WOR&quot;LD",
+								rows.get(0).getOldLine());
+
+				assertEquals(
+								"&gt;<span class=\"editNewInline\">BYE&lt;</span> WOR&quot;LD",
+								rows.get(0).getNewLine());
 		}
 
 		@Test
