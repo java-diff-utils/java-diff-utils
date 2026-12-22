@@ -34,7 +34,6 @@ import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * This class for generating DiffRows for side-by-sidy view. You can customize
@@ -422,14 +421,14 @@ public final class DiffRowGenerator {
 								// these parts. Call the equality processor for the other parts.
 								final List<AbstractDelta<String>> relevantDeltasForOrigList = inlineDeltas.stream()
 												.filter(d -> d.getType() == DeltaType.DELETE || d.getType() == DeltaType.CHANGE)
-												.collect(Collectors.toList());
+												.collect(toList());
 								processEqualities(origList, relevantDeltasForOrigList);
 
 								// INSERT and CHANGE deltas will affect the revised list and the processDiffs() will be called for these
 								// parts. Call the equality processor for the other parts.
 								final List<AbstractDelta<String>> relevantDeltasForRevList = inlineDeltas.stream()
 												.filter(d -> d.getType() == DeltaType.INSERT || d.getType() == DeltaType.CHANGE)
-												.collect(Collectors.toList());
+												.collect(toList());
 								processEqualities(revList, relevantDeltasForRevList);
 						}
 				}
