@@ -47,6 +47,8 @@ public final class UnifiedDiffReader {
 		static final Pattern TIMESTAMP_REGEXP =
 						Pattern.compile("(\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}\\.\\d{3,})(?: [+-]\\d+)?");
 
+		private static final String GIT_DIFF_COMMAND = "diff --git ";
+
 		private final InternalUnifiedDiffReader READER;
 		private final UnifiedDiff data = new UnifiedDiff();
 
@@ -229,6 +231,17 @@ public final class UnifiedDiffReader {
 				String[] split = line.split(" ");
 				if (split.length < 4) {
 						throw new UnifiedDiffParserException("expected a diff command line with two file names, but got: " + line);
+				}
+				if (line.startsWith(GIT_DIFF_COMMAND)) {
+						// git does not quote spaces, but both names are the same unless the file was renamed or
+						// copied, so the space in the middle separates them
+						String names = line.substring(GIT_DIFF_COMMAND.length());
+						int middle = names.length() / 2;
+						String from = names.substring(0, middle).replaceAll("^a/", "");
+						String to = names.substring(middle + 1).replaceAll("^b/", "");
+						if (names.charAt(middle) == ' ' && from.equals(to)) {
+								return new String[] {from, to};
+						}
 				}
 				return new String[] {split[2].replaceAll("^a/", ""), split[3].replaceAll("^b/", "")};
 		}
@@ -420,6 +433,7 @@ public final class UnifiedDiffReader {
 
 		private void processRenameTo(MatchResult match, String line) {
 				actualFile.setRenameTo(match.group(1));
+				setFileNamesOfDiffCommand(actualFile.getRenameFrom(), actualFile.getRenameTo());
 		}
 
 		private void processCopyFrom(MatchResult match, String line) {
@@ -428,6 +442,19 @@ public final class UnifiedDiffReader {
 
 		private void processCopyTo(MatchResult match, String line) {
 				actualFile.setCopyTo(match.group(1));
+				setFileNamesOfDiffCommand(actualFile.getCopyFrom(), actualFile.getCopyTo());
+		}
+
+		// two different names with spaces cannot be separated in the diff command, but the rename and copy
+		// lines contain each of them completely. names that do not match the diff command are not used,
+		// because svn diff --git appends a revision to the source of a copy.
+		private void setFileNamesOfDiffCommand(String from, String to) {
+				String command = actualFile.getDiffCommand();
+				if ((GIT_DIFF_COMMAND + "a/" + from + " b/" + to).equals(command)
+								|| (GIT_DIFF_COMMAND + from + " " + to).equals(command)) {
+						actualFile.setFromFile(from);
+						actualFile.setToFile(to);
+				}
 		}
 
 		private void processNewFileMode(MatchResult match, String line) {

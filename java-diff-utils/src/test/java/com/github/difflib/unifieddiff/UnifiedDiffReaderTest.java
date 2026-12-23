@@ -66,6 +66,27 @@ public class UnifiedDiffReaderTest {
 		}
 
 		@Test
+		public void testParseFileNamesWithSpaces() {
+				assertThat(UnifiedDiffReader.parseFileNames("diff --git a/docs/user guide.txt b/docs/user guide.txt"))
+								.containsExactly("docs/user guide.txt", "docs/user guide.txt");
+				assertThat(UnifiedDiffReader.parseFileNames("diff --git a/x b/x b/x b/x b/x b/x"))
+								.containsExactly("x b/x b/x", "x b/x b/x");
+				assertThat(UnifiedDiffReader.parseFileNames("diff --git docs/user guide.txt docs/user guide.txt"))
+								.containsExactly("docs/user guide.txt", "docs/user guide.txt");
+		}
+
+		@Test
+		public void testParseFileNamesThatAreNotTheSame() {
+				assertThat(UnifiedDiffReader.parseFileNames("diff --git a/old.txt b/new.txt"))
+								.containsExactly("old.txt", "new.txt");
+				assertThat(UnifiedDiffReader.parseFileNames("diff --git i/file.txt w/file.txt"))
+								.containsExactly("i/file.txt", "w/file.txt");
+				// the space in the middle is part of the second name
+				assertThat(UnifiedDiffReader.parseFileNames("diff --git a/guide.txt b/a user guide.txt")[0])
+								.isEqualTo("guide.txt");
+		}
+
+		@Test
 		public void testParseFileNamesWithTooFewTokens() {
 				// a "diff" command line that does not carry both file names must be
 				// reported as a parser error instead of crashing with an
