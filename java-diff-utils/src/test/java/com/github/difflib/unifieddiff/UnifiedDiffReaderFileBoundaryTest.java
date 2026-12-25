@@ -115,4 +115,91 @@ public class UnifiedDiffReaderFileBoundaryTest {
 				assertThat(binary.getNewMode()).isNull();
 				assertThat(binary.getPatch().getDeltas()).isEmpty();
 		}
+
+		@Test
+		public void testParseGitBinaryPatches() throws IOException, PatchFailedException {
+				// written by git diff --binary
+				UnifiedDiff diff = parse("diff --git a/edited.bin b/edited.bin\n"
+								+ "index 0a5f8a1..d5b9b1c 100644\n"
+								+ "GIT binary patch\n"
+								+ "literal 12\nTcmb2|=8rlq=V)eTY-(m`1Oxyd\n\n"
+								+ "literal 12\nTcmb2|=GAWIVq|D+VPR=*1Oxyd\n\n"
+								+ "diff --git a/new.bin b/new.bin\n"
+								+ "new file mode 100644\n"
+								+ "index 0000000..0a5f8a1\n"
+								+ "GIT binary patch\n"
+								+ "literal 12\nTcmb2|=GAWIVq|D+VPR=*1Oxyd\n\n"
+								+ "literal 0\nHcmV?d00001\n\n"
+								+ "diff --git a/old.bin b/old.bin\n"
+								+ "deleted file mode 100644\n"
+								+ "index 0a5f8a1..0000000\n"
+								+ "GIT binary patch\n"
+								+ "literal 0\nHcmV?d00001\n\n"
+								+ "literal 12\nTcmb2|=GAWIVq|D+VPR=*1Oxyd\n\n"
+								+ "diff --git a/text.txt b/text.txt\n"
+								+ "index 3367afd..3e75765 100644\n"
+								+ "--- a/text.txt\n+++ b/text.txt\n@@ -1 +1 @@\n-old\n+new\n");
+
+				assertThat(diff.getFiles())
+								.extracting(UnifiedDiffFile::getToFile)
+								.containsExactly("edited.bin", "new.bin", "old.bin", "text.txt");
+				assertThat(diff.getFiles().get(0).getBinaryEdited()).isEqualTo("edited.bin");
+				assertThat(diff.getFiles().get(1).getBinaryAdded()).isEqualTo("new.bin");
+				assertThat(diff.getFiles().get(2).getBinaryDeleted()).isEqualTo("old.bin");
+				assertThat(diff.getFiles().get(3).getPatch().applyTo(Collections.singletonList("old")))
+								.containsExactly("new");
+		}
+
+		@Test
+		public void testParseBinaryFilesWithoutPrefixOrWithQuotedNames() throws IOException {
+				UnifiedDiff diff = parse("diff --git image.bin image.bin\n"
+								+ "index 0a5f8a1..d5b9b1c 100644\n"
+								+ "Binary files image.bin and image.bin differ\n"
+								+ "diff --git \"a/\\303\\274.bin\" \"b/\\303\\274.bin\"\n"
+								+ "new file mode 100644\n"
+								+ "index 0000000..d5b9b1c\n"
+								+ "Binary files /dev/null and \"b/\\303\\274.bin\" differ\n"
+								+ "diff --git old.bin old.bin\n"
+								+ "deleted file mode 100644\n"
+								+ "index d5b9b1c..0000000\n"
+								+ "Binary files old.bin and /dev/null differ\n");
+
+				assertThat(diff.getFiles()).hasSize(3);
+				assertThat(diff.getFiles().get(0).getBinaryEdited()).isEqualTo("image.bin");
+				assertThat(diff.getFiles().get(1).getBinaryAdded())
+								.isEqualTo(diff.getFiles().get(1).getToFile());
+				assertThat(diff.getFiles().get(2).getBinaryDeleted()).isEqualTo("old.bin");
+		}
+
+		@Test
+		public void testParseSignatureAfterHeaderOnlyFile() throws IOException {
+				// written by git format-patch
+				UnifiedDiff diff = parse("From 0a5f8a1 Mon Sep 17 00:00:00 2001\nSubject: [PATCH] rename\n\n---\n"
+								+ " a.txt => c.txt | 0\n 1 file changed, 0 insertions(+), 0 deletions(-)\n\n"
+								+ "diff --git a/a.txt b/c.txt\nsimilarity index 100%\nrename from a.txt\nrename to c.txt\n"
+								+ "-- \n2.54.0\n\n");
+
+				assertThat(diff.getFiles()).hasSize(1);
+				assertThat(diff.getFiles().get(0).getRenameTo()).isEqualTo("c.txt");
+				assertThat(diff.getTail()).startsWith("2.54.0");
+		}
+
+		@Test
+		public void testParseCommitAfterHeaderOnlyFile() throws IOException, PatchFailedException {
+				// written by git log -p -B
+				UnifiedDiff diff = parse("commit d5b9b1c\n\n    mode\n\n"
+								+ "diff --git a/run.sh b/run.sh\nold mode 100644\nnew mode 100755\n"
+								+ "\ncommit 0a5f8a1\n\n    rewrite\n\n"
+								+ "diff --git a/text.txt b/text.txt\ndissimilarity index 100%\nindex 3367afd..3e75765 100644\n"
+								+ "--- a/text.txt\n+++ b/text.txt\n@@ -1 +1 @@\n-old\n+new\n");
+
+				assertThat(diff.getFiles()).extracting(UnifiedDiffFile::getToFile).containsExactly("run.sh", "text.txt");
+				assertThat(diff.getFiles().get(0).getNewMode()).isEqualTo("100755");
+				assertThat(diff.getFiles().get(1).getPatch().applyTo(Collections.singletonList("old")))
+								.containsExactly("new");
+		}
+
+		private static UnifiedDiff parse(String text) throws IOException {
+				return UnifiedDiffReader.parseUnifiedDiff(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+		}
 }
