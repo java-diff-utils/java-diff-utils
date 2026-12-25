@@ -46,6 +46,8 @@ public final class UnifiedDiffReader {
 						Pattern.compile("^@@\\s+-(?:(\\d+)(?:,(\\d+))?)\\s+\\+(?:(\\d+)(?:,(\\d+))?)\\s+@@");
 		static final Pattern TIMESTAMP_REGEXP =
 						Pattern.compile("(\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}\\.\\d{3,})(?: [+-]\\d+)?");
+		private static final Pattern BINARY_PATCH_DATA_REGEXP = Pattern.compile("^(?:literal|delta) \\d+$");
+		private static final String NULL_FILE = "/dev/null";
 
 		private final InternalUnifiedDiffReader READER;
 		private final UnifiedDiff data = new UnifiedDiff();
@@ -53,6 +55,8 @@ public final class UnifiedDiffReader {
 		private final UnifiedDiffLine DIFF_COMMAND = new UnifiedDiffLine(true, "^diff\\s", this::processDiff);
 		private final UnifiedDiffLine SIMILARITY_INDEX =
 						new UnifiedDiffLine(true, "^similarity index (\\d+)%$", this::processSimilarityIndex);
+		private final UnifiedDiffLine DISSIMILARITY_INDEX =
+						new UnifiedDiffLine(true, "^dissimilarity index \\d+%$", (match, line) -> {});
 		private final UnifiedDiffLine INDEX =
 						new UnifiedDiffLine(true, "^index\\s[\\da-zA-Z]+\\.\\.[\\da-zA-Z]+(\\s(\\d+))?$", this::processIndex);
 		private final UnifiedDiffLine FROM_FILE = new UnifiedDiffLine(true, "^---\\s", this::processFromFile);
@@ -80,6 +84,11 @@ public final class UnifiedDiffReader {
 		// retry every earlier separator position, which is quadratic in the length of the line.
 		private final UnifiedDiffLine BINARY_EDITED = new UnifiedDiffLine(
 						true, "^Binary\\sfiles\\sa/(?>(.+)\\sand\\sb/)(.+)\\sdiffer", this::processBinaryEdited);
+		// file names that are quoted by git or have no a/ and b/ prefix. the names of the file headers are used
+		private final UnifiedDiffLine BINARY_OTHER =
+						new UnifiedDiffLine(true, "^Binary\\sfiles\\s.*\\sdiffer$", this::processBinaryOther);
+		private final UnifiedDiffLine GIT_BINARY_PATCH =
+						new UnifiedDiffLine(true, "^GIT binary patch$", this::processGitBinaryPatch);
 		private final UnifiedDiffLine CHUNK = new UnifiedDiffLine(false, UNIFIED_DIFF_CHUNK_REGEXP, this::processChunk);
 		private final UnifiedDiffLine LINE_NORMAL = new UnifiedDiffLine("^\\s", this::processNormalLine);
 		private final UnifiedDiffLine LINE_DEL = new UnifiedDiffLine("^-", this::processDelLine);
@@ -150,11 +159,12 @@ public final class UnifiedDiffReader {
 						}
 						if (line != null && !CHUNK.validLine(line)) {
 								initFileIfNecessary();
-								while (line != null && !CHUNK.validLine(line)) {
+								while (line != null && !CHUNK.validLine(line) && !isEndOfFileHeader(line)) {
 										if (!processLine(
 														line,
 														DIFF_COMMAND,
 														SIMILARITY_INDEX,
+														DISSIMILARITY_INDEX,
 														INDEX,
 														FROM_FILE,
 														TO_FILE,
@@ -168,13 +178,19 @@ public final class UnifiedDiffReader {
 														NEW_MODE,
 														BINARY_ADDED,
 														BINARY_DELETED,
-														BINARY_EDITED)) {
+														BINARY_EDITED,
+														BINARY_OTHER,
+														GIT_BINARY_PATCH)) {
 												throw new UnifiedDiffParserException("expected file start line not found");
 										}
+										boolean binaryPatch = GIT_BINARY_PATCH.validLine(line);
 										line = READER.readLine();
+										if (binaryPatch) {
+												line = skipBinaryPatchData(line);
+										}
 								}
 						}
-						if (line != null) {
+						if (line != null && CHUNK.validLine(line)) {
 								processLine(line, CHUNK);
 								while ((line = READER.readLine()) != null) {
 										line = checkForNoNewLineAtTheEndOfTheFile(line);
@@ -198,7 +214,7 @@ public final class UnifiedDiffReader {
 
 								line = checkForNoNewLineAtTheEndOfTheFile(line);
 						}
-						if (line == null || (line.startsWith("--") && !line.startsWith("---"))) {
+						if (line == null || isSignature(line)) {
 								break;
 						}
 				}
@@ -215,6 +231,37 @@ public final class UnifiedDiffReader {
 				}
 
 				return data;
+		}
+
+		/**
+		 * A file without a text change has no chunk. In the output of git log and git format-patch its header is
+		 * followed by an empty line or by the signature.
+		 */
+		private static boolean isEndOfFileHeader(String line) {
+				return line.isEmpty() || isSignature(line);
+		}
+
+		private static boolean isSignature(String line) {
+				return line.startsWith("--") && !line.startsWith("---");
+		}
+
+		/**
+		 * Skips the forward and the reverse data of a git binary patch. Each of them starts with its method and size
+		 * and ends with an empty line.
+		 *
+		 * @return the first line after the data
+		 */
+		private String skipBinaryPatchData(String firstLine) throws IOException {
+				String line = firstLine;
+				while (line != null && BINARY_PATCH_DATA_REGEXP.matcher(line).matches()) {
+						while (line != null && !line.isEmpty()) {
+								line = READER.readLine();
+						}
+						if (line != null) {
+								line = READER.readLine();
+						}
+				}
+				return line;
 		}
 
 		private String checkForNoNewLineAtTheEndOfTheFile(String line) throws IOException {
@@ -458,6 +505,26 @@ public final class UnifiedDiffReader {
 
 		private void processBinaryEdited(MatchResult match, String line) {
 				actualFile.setBinaryEdited(match.group(1));
+		}
+
+		private void processBinaryOther(MatchResult match, String line) {
+				if (line.startsWith("Binary files " + NULL_FILE + " and ")) {
+						actualFile.setBinaryAdded(actualFile.getToFile());
+				} else if (line.endsWith(" and " + NULL_FILE + " differ")) {
+						actualFile.setBinaryDeleted(actualFile.getFromFile());
+				} else {
+						actualFile.setBinaryEdited(actualFile.getFromFile());
+				}
+		}
+
+		private void processGitBinaryPatch(MatchResult match, String line) {
+				if (actualFile.getNewFileMode() != null) {
+						actualFile.setBinaryAdded(actualFile.getToFile());
+				} else if (actualFile.getDeletedFileMode() != null) {
+						actualFile.setBinaryDeleted(actualFile.getFromFile());
+				} else {
+						actualFile.setBinaryEdited(actualFile.getFromFile());
+				}
 		}
 
 		private String extractFileName(String _line) {
