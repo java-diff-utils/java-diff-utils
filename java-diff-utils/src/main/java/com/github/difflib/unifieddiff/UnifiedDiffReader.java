@@ -219,7 +219,8 @@ public final class UnifiedDiffReader {
 
 		private String checkForNoNewLineAtTheEndOfTheFile(String line) throws IOException {
 				if ("\\ No newline at end of file".equals(line)) {
-						actualFile.setNoNewLineAtTheEndOfTheFile(true);
+						ensureCurrentFile();
+			actualFile.setNoNewLineAtTheEndOfTheFile(true);
 						return READER.readLine();
 				}
 				return line;
@@ -287,7 +288,14 @@ public final class UnifiedDiffReader {
 				}
 		}
 
-		private void processDiff(MatchResult match, String line) {
+		private void ensureCurrentFile() {
+		if (actualFile == null) {
+			actualFile = new UnifiedDiffFile();
+			data.addFile(actualFile);
+		}
+	}
+
+	private void processDiff(MatchResult match, String line) {
 				if (actualFile.getDiffCommand() != null) {
 						initFileIfNecessary();
 				}
@@ -299,7 +307,12 @@ public final class UnifiedDiffReader {
 		}
 
 		private void processSimilarityIndex(MatchResult match, String line) {
-				actualFile.setSimilarityIndex(Integer.valueOf(match.group(1)));
+				int similarityIndex = parseNumericField(match.group(1));
+		if (similarityIndex < 0 || similarityIndex > 100) {
+			throw new UnifiedDiffParserException(
+					"similarity index out of range: " + similarityIndex);
+		}
+		actualFile.setSimilarityIndex(similarityIndex);
 		}
 
 		private List<String> originalTxt = new ArrayList<>();
@@ -337,7 +350,8 @@ public final class UnifiedDiffReader {
 												new Chunk<>(old_ln - 1, originalTxt, delLineIdxList),
 												new Chunk<>(new_ln - 1, revisedTxt, addLineIdxList));
 						}
-						actualFile.getPatch().addDelta(delta);
+						ensureCurrentFile();
+			actualFile.getPatch().addDelta(delta);
 						old_ln = 0;
 						new_ln = 0;
 						originalTxt.clear();
@@ -372,6 +386,7 @@ public final class UnifiedDiffReader {
 		}
 
 		private void processChunk(MatchResult match, String chunkStart) {
+		ensureCurrentFile();
 				// finalizeChunk();
 				old_ln = toInteger(match, 1, 1);
 				old_size = toInteger(match, 2, 1);
@@ -379,10 +394,18 @@ public final class UnifiedDiffReader {
 				new_size = toInteger(match, 4, 1);
 				// an empty range names the line before it
 				if (old_size == 0) {
-						old_ln++;
+						if (old_ln == Integer.MAX_VALUE) {
+				throw new UnifiedDiffParserException(
+						"chunk line number out of range: " + old_ln);
+			}
+			old_ln++;
 				}
 				if (new_size == 0) {
-						new_ln++;
+						if (new_ln == Integer.MAX_VALUE) {
+				throw new UnifiedDiffParserException(
+						"chunk line number out of range: " + new_ln);
+			}
+			new_ln++;
 				}
 				if (old_ln == 0) {
 						old_ln = 1;
@@ -392,8 +415,16 @@ public final class UnifiedDiffReader {
 				}
 		}
 
-		private static Integer toInteger(MatchResult match, int group, int defValue) throws NumberFormatException {
-				return Integer.valueOf(Objects.toString(match.group(group), "" + defValue));
+		private static int parseNumericField(String value) {
+		try {
+			return Integer.valueOf(value);
+		} catch (NumberFormatException e) {
+			throw new UnifiedDiffParserException("numeric field out of range: " + value, e);
+		}
+	}
+
+	private static Integer toInteger(MatchResult match, int group, int defValue) {
+				return parseNumericField(Objects.toString(match.group(group), "" + defValue));
 		}
 
 		private void processIndex(MatchResult match, String line) {
