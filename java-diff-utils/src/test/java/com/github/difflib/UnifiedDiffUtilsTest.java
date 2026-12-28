@@ -2,10 +2,58 @@ package com.github.difflib;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.github.difflib.patch.Patch;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 public class UnifiedDiffUtilsTest {
+
+		@ParameterizedTest
+		@ValueSource(ints = {0, 1, 3})
+		public void testIgnoreEqualDeltas(int contextSize) {
+				List<String> original = Arrays.asList("a", "b", "c", "d", "e", "f");
+				List<String> revised = Arrays.asList("a", "b", "C", "d", "e", "f");
+				Patch<String> patch = DiffUtils.diff(original, revised, true);
+				int deltaCount = patch.getDeltas().size();
+
+				List<String> lines = UnifiedDiffUtils.generateUnifiedDiff("old", "new", original, patch, contextSize);
+				assertEquals(
+								UnifiedDiffUtils.generateUnifiedDiff(
+												"old", "new", original, DiffUtils.diff(original, revised, false), contextSize),
+								lines);
+				assertEquals(deltaCount, patch.getDeltas().size());
+				if (contextSize == 1) {
+						assertEquals(Arrays.asList("--- old", "+++ new", "@@ -2,3 +2,3 @@", " b", "-c", "+C", " d"), lines);
+				}
+		}
+
+		@Test
+		public void testEqualDeltasDoNotJoinHunks() {
+				List<String> original = Arrays.asList("a", "b", "c", "d", "e", "f", "g");
+				List<String> revised = Arrays.asList("a", "B", "c", "d", "e", "F", "g");
+				Patch<String> patch = DiffUtils.diff(original, revised, true);
+
+				List<String> lines = UnifiedDiffUtils.generateUnifiedDiff("old", "new", original, patch, 1);
+				assertEquals(2, lines.stream().filter(line -> line.startsWith("@@")).count());
+				assertEquals(
+								UnifiedDiffUtils.generateUnifiedDiff(
+												"old", "new", original, DiffUtils.diff(original, revised, false), 1),
+								lines);
+		}
+
+		@Test
+		public void testOnlyEqualDeltasProduceNoOutput() {
+				List<String> original = Collections.singletonList("same");
+				Patch<String> patch = DiffUtils.diff(original, original, true);
+
+				assertEquals(Collections.emptyList(), UnifiedDiffUtils.generateUnifiedDiff("old", "new", original, patch, 1));
+				assertEquals(1, patch.getDeltas().size());
+		}
 
 		@Test
 		public void testGetRowMapParsesRevisedRangeIndependently() {

@@ -46,6 +46,50 @@ public class UnifiedDiffWriterTest {
 
 		public UnifiedDiffWriterTest() {}
 
+		@ParameterizedTest
+		@ValueSource(ints = {0, 1, 3})
+		public void testIgnoreEqualDeltas(int contextSize) throws IOException {
+				List<String> original = Arrays.asList("a", "b", "c", "d", "e", "f");
+				List<String> revised = Arrays.asList("a", "b", "C", "d", "e", "f");
+				Patch<String> patch = DiffUtils.diff(original, revised, true);
+				int deltaCount = patch.getDeltas().size();
+
+				List<String> lines = writeLines(original, patch, contextSize);
+				assertEquals(writeLines(original, DiffUtils.diff(original, revised, false), contextSize), lines);
+				assertEquals(deltaCount, patch.getDeltas().size());
+				if (contextSize == 1) {
+						assertEquals(Arrays.asList("--- old", "+++ new", "@@ -2,3 +2,3 @@", " b", "-c", "+C", " d"), lines);
+				}
+		}
+
+		@Test
+		public void testEqualDeltasDoNotJoinHunks() throws IOException {
+				List<String> original = Arrays.asList("a", "b", "c", "d", "e", "f", "g");
+				List<String> revised = Arrays.asList("a", "B", "c", "d", "e", "F", "g");
+				Patch<String> patch = DiffUtils.diff(original, revised, true);
+
+				List<String> lines = writeLines(original, patch, 1);
+				assertEquals(2, lines.stream().filter(line -> line.startsWith("@@")).count());
+				assertEquals(writeLines(original, DiffUtils.diff(original, revised, false), 1), lines);
+		}
+
+		@Test
+		public void testOnlyEqualDeltasProduceNoOutput() throws IOException {
+				List<String> original = Collections.singletonList("same");
+				Patch<String> patch = DiffUtils.diff(original, original, true);
+
+				assertEquals(Collections.emptyList(), writeLines(original, patch, 1));
+				assertEquals(1, patch.getDeltas().size());
+		}
+
+		private List<String> writeLines(List<String> original, Patch<String> patch, int contextSize) throws IOException {
+				UnifiedDiff diff = new UnifiedDiff();
+				diff.addFile(UnifiedDiffFile.from("old", "new", patch));
+				List<String> lines = new ArrayList<>();
+				UnifiedDiffWriter.write(diff, name -> original, lines::add, contextSize);
+				return lines;
+		}
+
 		@Test
 		public void testWrite() throws URISyntaxException, IOException {
 				String str = readFile(

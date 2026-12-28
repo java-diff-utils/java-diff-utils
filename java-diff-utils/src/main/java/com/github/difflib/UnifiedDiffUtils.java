@@ -18,6 +18,7 @@ package com.github.difflib;
 import com.github.difflib.patch.AbstractDelta;
 import com.github.difflib.patch.ChangeDelta;
 import com.github.difflib.patch.Chunk;
+import com.github.difflib.patch.DeltaType;
 import com.github.difflib.patch.Patch;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -154,12 +155,13 @@ public final class UnifiedDiffUtils {
 						List<String> originalLines,
 						Patch<String> patch,
 						int contextSize) {
-				if (!patch.getDeltas().isEmpty()) {
+				List<AbstractDelta<String>> patchDeltas = new ArrayList<>(patch.getDeltas());
+				// Unchanged lines are already taken from the original file as context.
+				patchDeltas.removeIf(delta -> delta.getType() == DeltaType.EQUAL);
+				if (!patchDeltas.isEmpty()) {
 						List<String> ret = new ArrayList<>();
 						ret.add("--- " + Optional.ofNullable(originalFileName).orElse(NULL_FILE_INDICATOR));
 						ret.add("+++ " + Optional.ofNullable(revisedFileName).orElse(NULL_FILE_INDICATOR));
-
-						List<AbstractDelta<String>> patchDeltas = new ArrayList<>(patch.getDeltas());
 
 						// code outside the if block also works for single-delta issues.
 						List<AbstractDelta<String>> deltas = new ArrayList<>(); // current
