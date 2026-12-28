@@ -311,6 +311,57 @@ public class UnifiedDiffReaderTest {
 								.isEqualTo("Patch{deltas=[[InsertDelta, position: 0, lines: [@SAMBA_DATA_TOOL@]]]}");
 
 				assertThat(diff.getTail()).isEqualTo("2.14.4");
+	}
+
+	private UnifiedDiff parseDiff(String diff) throws IOException {
+		return UnifiedDiffReader.parseUnifiedDiff(
+				new ByteArrayInputStream(diff.getBytes(StandardCharsets.UTF_8)));
+	}
+
+	@Test
+	public void testSimilarityIndexAbove100IsParserError() {
+		assertThrows(
+				UnifiedDiffParserException.class,
+				() -> parseDiff(
+						"diff --git a/a.txt b/a.txt\nsimilarity index 999%\n"));
+	}
+
+	@Test
+	public void testSimilarityIndexOverflowIsParserError() {
+		assertThrows(
+				UnifiedDiffParserException.class,
+				() -> parseDiff(
+						"diff --git a/a.txt b/a.txt\nsimilarity index 999999999999999999%\n"));
+	}
+
+	@Test
+	public void testChunkLineNumberOverflowIsParserError() {
+		assertThrows(
+				UnifiedDiffParserException.class,
+				() -> parseDiff("@@ -999999999999999999 +1 @@\n+line\n"));
+	}
+
+	@Test
+	public void testEmptyOldRangeAtMaxLineIsParserError() {
+		assertThrows(
+				UnifiedDiffParserException.class,
+				() -> parseDiff("@@ -2147483647,0 +1 @@\n+line\n"));
+	}
+
+	@Test
+	public void testEmptyNewRangeAtMaxLineIsParserError() {
+		assertThrows(
+				UnifiedDiffParserException.class,
+				() -> parseDiff("@@ -1 +2147483647,0 @@\n-line\n"));
+	}
+
+	@Test
+	public void testChunkWithoutFileHeader() throws IOException {
+		UnifiedDiff diff =
+				parseDiff("@@ -1 +1 @@\n-old\n+new\n\\ No newline at end of file\n");
+		assertThat(diff.getFiles().size()).isEqualTo(1);
+		assertThat(diff.getFiles().get(0).getPatch().getDeltas().size()).isEqualTo(1);
+		assertThat(diff.getFiles().get(0).isNoNewLineAtTheEndOfTheFile()).isTrue();
 		}
 
 		@Test
