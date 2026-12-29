@@ -494,7 +494,14 @@ public final class DiffRowGenerator {
 				List<String> original = Arrays.asList(origResult.toString().split("\n"));
 				List<String> revised = Arrays.asList(revResult.toString().split("\n"));
 				List<DiffRow> diffRows = new ArrayList<>();
-				for (int j = 0; j < Math.max(original.size(), revised.size()); j++) {
+				// split drops the empty segments at the end, so a delta that ends with blank lines
+				// loses one row per blank line. the lines of the delta give the real row count, and
+				// the missing segments are empty, so the fallback below restores them unchanged.
+				int rowCount = Math.max(original.size(), revised.size());
+				if (!(replaceOriginalLinefeedInChangesWithSpaces && mergeOriginalRevised)) {
+						rowCount = Math.max(rowCount, Math.max(orig.size(), rev.size()));
+				}
+				for (int j = 0; j < rowCount; j++) {
 						diffRows.add(buildDiffRowWithoutNormalizing(
 										Tag.CHANGE, original.size() > j ? original.get(j) : "", revised.size() > j ? revised.get(j) : ""));
 				}
