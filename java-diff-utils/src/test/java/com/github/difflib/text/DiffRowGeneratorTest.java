@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.github.difflib.DiffUtils;
+import com.github.difflib.UnifiedDiffUtils;
 import com.github.difflib.algorithm.myers.MyersDiffWithLinearSpace;
 import com.github.difflib.patch.AbstractDelta;
+import com.github.difflib.patch.Patch;
 import com.github.difflib.text.deltamerge.DeltaMergeUtils;
 import com.github.difflib.text.deltamerge.InlineDeltaMergeInfo;
 import java.io.File;
@@ -130,6 +132,35 @@ public class DiffRowGeneratorTest {
 				assertEquals(rows.get(1).getTag(), DiffRow.Tag.EQUAL);
 				assertEquals(rows.get(2).getTag(), DiffRow.Tag.EQUAL);
 				assertEquals(rows.get(3).getTag(), DiffRow.Tag.CHANGE);
+		}
+
+		/**
+		 * A hunk that ends with blank context lines has to keep one row per line of the
+		 * delta, so the inline view shows the same lines as the view without inline diffs.
+		 */
+		@Test
+		public void testInlineDiffsKeepBlankLinesAtTheEndOfADelta() {
+				List<String> original = Arrays.asList("public void f() {", "    old();", "}", "", "");
+				Patch<String> patch = UnifiedDiffUtils.parseUnifiedDiff(Arrays.asList(
+								"--- a/F.java",
+								"+++ b/F.java",
+								"@@ -1,5 +1,5 @@",
+								" public void f() {",
+								"-    old();",
+								"+    neu();",
+								" }",
+								" ",
+								" "));
+
+				List<DiffRow> rows =
+								DiffRowGenerator.create().showInlineDiffs(true).build().generateDiffRows(original, patch);
+				print(rows);
+
+				assertEquals(original.size(), rows.size());
+				assertEquals("", rows.get(3).getOldLine());
+				assertEquals("", rows.get(3).getNewLine());
+				assertEquals("", rows.get(4).getOldLine());
+				assertEquals("", rows.get(4).getNewLine());
 		}
 
 		private List<String> split(String content) {
