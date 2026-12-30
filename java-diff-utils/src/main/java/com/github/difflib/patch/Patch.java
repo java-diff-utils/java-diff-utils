@@ -69,7 +69,8 @@ public final class Patch<T> implements Serializable {
 		 * @throws RuntimeException (or similar) if the list is not modifiable.
 		 */
 		public void applyToExisting(List<T> target) throws PatchFailedException {
-				ListIterator<AbstractDelta<T>> it = getDeltas().listIterator(deltas.size());
+				List<AbstractDelta<T>> orderedDeltas = getDeltas();
+				ListIterator<AbstractDelta<T>> it = orderedDeltas.listIterator(orderedDeltas.size());
 				while (it.hasPrevious()) {
 						AbstractDelta<T> delta = it.previous();
 						VerifyChunk valid = delta.verifyAndApplyTo(target);
@@ -261,7 +262,8 @@ public final class Patch<T> implements Serializable {
 		 * @throws RuntimeException (or similar) if the list is not modifiable.
 		 */
 		public void restoreToExisting(List<T> target) {
-				ListIterator<AbstractDelta<T>> it = getDeltas().listIterator(deltas.size());
+				List<AbstractDelta<T>> orderedDeltas = getDeltas();
+				ListIterator<AbstractDelta<T>> it = orderedDeltas.listIterator(orderedDeltas.size());
 				while (it.hasPrevious()) {
 						AbstractDelta<T> delta = it.previous();
 						delta.restore(target);
@@ -278,18 +280,26 @@ public final class Patch<T> implements Serializable {
 		}
 
 		/**
-		 * Get the list of computed deltas
+		 * Get the list of computed deltas, ordered by their position in the source.
+		 *
+		 * <p>
+		 * The returned list is a new list, so changing it does not change this patch. Deltas are added
+		 * with {@link #addDelta(AbstractDelta)}.
+		 * </p>
 		 *
 		 * @return the deltas
 		 */
 		public List<AbstractDelta<T>> getDeltas() {
-				deltas.sort(comparing(d -> d.getSource().getPosition()));
-				return deltas;
+				// sorting a copy keeps this a read: sorting the field in place made two concurrent
+				// readers of the same patch sort the same backing array
+				List<AbstractDelta<T>> orderedDeltas = new ArrayList<>(deltas);
+				orderedDeltas.sort(comparing(d -> d.getSource().getPosition()));
+				return orderedDeltas;
 		}
 
 		@Override
 		public String toString() {
-				return "Patch{" + "deltas=" + deltas + '}';
+				return "Patch{" + "deltas=" + getDeltas() + '}';
 		}
 
 		public static <T> Patch<T> generate(List<T> original, List<T> revised, List<Change> changes) {
