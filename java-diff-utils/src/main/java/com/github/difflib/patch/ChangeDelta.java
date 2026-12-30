@@ -41,29 +41,15 @@ public final class ChangeDelta<T> extends AbstractDelta<T> {
 		@Override
 		protected void applyTo(List<T> target) throws PatchFailedException {
 				int position = getSource().getPosition();
-				int size = getSource().size();
-				for (int i = 0; i < size; i++) {
-						target.remove(position);
-				}
-				int i = 0;
-				for (T line : getTarget().getLines()) {
-						target.add(position + i, line);
-						i++;
-				}
+				removeLines(target, position, getSource().size());
+				insertLines(target, position, getTarget().getLines());
 		}
 
 		@Override
 		protected void restore(List<T> target) {
 				int position = getTarget().getPosition();
-				int size = getTarget().size();
-				for (int i = 0; i < size; i++) {
-						target.remove(position);
-				}
-				int i = 0;
-				for (T line : getSource().getLines()) {
-						target.add(position + i, line);
-						i++;
-				}
+				removeLines(target, position, getTarget().size());
+				insertLines(target, position, getSource().getLines());
 		}
 
 		protected void applyFuzzyToAt(List<T> target, int fuzz, int position) throws PatchFailedException {

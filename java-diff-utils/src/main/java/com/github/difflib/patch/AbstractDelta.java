@@ -70,6 +70,24 @@ public abstract class AbstractDelta<T> implements Serializable {
 
 		protected abstract void restore(List<T> target);
 
+		// Shift the unchanged suffix once per range, without allocating a sublist
+		// or copying a collection for the common single-line case.
+		static void removeLines(List<?> target, int position, int size) {
+				if (size == 1) {
+						target.remove(position);
+				} else if (size > 1) {
+						target.subList(position, position + size).clear();
+				}
+		}
+
+		static <T> void insertLines(List<T> target, int position, List<T> lines) {
+				if (lines.size() == 1) {
+						target.add(position, lines.get(0));
+				} else if (!lines.isEmpty()) {
+						target.addAll(position, lines);
+				}
+		}
+
 		/**
 		 * Apply patch fuzzy.
 		 *
