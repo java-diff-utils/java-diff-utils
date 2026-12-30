@@ -21,6 +21,14 @@ import java.util.List;
 
 final class StringUtils {
 
+		private static final String LINE_BREAK = "<br/>";
+
+		/**
+		 * The longest HTML character reference, <code>&amp;CounterClockwiseContourIntegral;</code>,
+		 * bounds the search for a reference around a break point.
+		 */
+		private static final int MAX_CHARACTER_REFERENCE_LENGTH = 33;
+
 		/**
 		 * Replaces the HTML meta characters <code>&lt;</code>, <code>&gt;</code>,
 		 * <code>&quot;</code> and <code>'</code> with their entities.
@@ -58,13 +66,26 @@ final class StringUtils {
 						return line;
 				}
 				int length = line.length();
-				int delimiter = "<br/>".length();
+				int delimiter = LINE_BREAK.length();
 				int widthIndex = columnWidth;
 
 				StringBuilder b = new StringBuilder(line);
 
+				int referenceShift = 0;
 				for (int count = 0; length > widthIndex; count++) {
-						int breakPoint = widthIndex + delimiter * count;
+						int breakPoint = widthIndex + delimiter * count + referenceShift;
+						if (breakPoint >= b.length()) {
+								break;
+						}
+						int afterReference = endOfSplitCharacterReference(b, breakPoint);
+						if (afterReference > breakPoint) {
+								// Shift a breakpoint that would split a character reference of a normalized line.
+								referenceShift += afterReference - breakPoint;
+								breakPoint = afterReference;
+								if (breakPoint >= b.length()) {
+										break;
+								}
+						}
 						if (Character.isHighSurrogate(b.charAt(breakPoint - 1)) && Character.isLowSurrogate(b.charAt(breakPoint))) {
 								// Shift a breakpoint that would split a supplemental code-point.
 								breakPoint += 1;
@@ -73,11 +94,43 @@ final class StringUtils {
 										breakPoint -= 2;
 								}
 						}
-						b.insert(breakPoint, "<br/>");
+						b.insert(breakPoint, LINE_BREAK);
 						widthIndex += columnWidth;
 				}
 
 				return b.toString();
+		}
+
+		/**
+		 * The index behind the HTML character reference that a break at the given point would
+		 * split, or the break point itself when the break does not fall inside one.
+		 */
+		private static int endOfSplitCharacterReference(CharSequence text, int breakPoint) {
+				int limit = Math.max(0, breakPoint - MAX_CHARACTER_REFERENCE_LENGTH);
+				int ampersand = breakPoint - 1;
+				while (ampersand >= limit && isCharacterReferenceName(text.charAt(ampersand))) {
+						ampersand--;
+				}
+				if (ampersand < limit || text.charAt(ampersand) != '&') {
+						return breakPoint;
+				}
+				for (int i = breakPoint; i < text.length() && i - ampersand < MAX_CHARACTER_REFERENCE_LENGTH; i++) {
+						char c = text.charAt(i);
+						if (c == ';') {
+								return i + 1;
+						}
+						if (!isCharacterReferenceName(c)) {
+								break;
+						}
+				}
+				return breakPoint;
+		}
+
+		private static boolean isCharacterReferenceName(char c) {
+				if (c == '#') {
+						return true;
+				}
+				return c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z';
 		}
 
 		private StringUtils() {}

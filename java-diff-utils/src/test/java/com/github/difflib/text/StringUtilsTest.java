@@ -64,6 +64,18 @@ public class StringUtilsTest {
 				assertEquals("..<br/>\uD800\uDC01", StringUtils.wrapText("..\uD800\uDC01", 3));
 		}
 
+		/**
+		 * A wrapped line must not be broken inside a character reference, since the
+		 * reference stops being one and the encoded form shows up in the rendered line.
+		 */
+		@Test
+		public void testWrapTextKeepsCharacterReferencesIntact() {
+				assertEquals("ab&lt;<br/>cd", StringUtils.wrapText(StringUtils.normalize("ab<cd"), 5));
+				assertEquals("ab&lt;<br/>cd", StringUtils.wrapText("ab&lt;cd", 3));
+				assertEquals("a&quot;<br/>b&#39;", StringUtils.wrapText(StringUtils.normalize("a\"b'"), 5));
+				assertEquals("a&b<br/>&c", StringUtils.wrapText("a&b&c", 3));
+		}
+
 		@Test
 		public void testWrapText_String_int_zero() {
 				Assertions.assertThrows(IllegalArgumentException.class, () -> StringUtils.wrapText("test", -1));

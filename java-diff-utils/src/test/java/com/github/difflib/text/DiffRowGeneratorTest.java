@@ -63,6 +63,20 @@ public class DiffRowGeneratorTest {
 								generator.normalizeLines(Collections.singletonList("\" onmouseover=\"alert(1)")));
 		}
 
+		/**
+		 * Column wrapping runs on the already normalized line, so it has to step over the
+		 * character references instead of breaking them apart.
+		 */
+		@Test
+		public void testGeneratorWrapsWithoutBreakingCharacterReferences() {
+				DiffRowGenerator generator = DiffRowGenerator.create().columnWidth(5).build();
+				List<DiffRow> rows = generator.generateDiffRows(Arrays.asList("ab<cd"), Arrays.asList("ab<ce"));
+
+				assertEquals(1, rows.size());
+				assertThat(rows.get(0).getOldLine()).isEqualTo("ab&lt;<br/>cd");
+				assertThat(rows.get(0).getNewLine()).isEqualTo("ab&lt;<br/>ce");
+		}
+
 		@Test
 		public void testGenerator_Default2() {
 				String first = "anything \n \nother";
