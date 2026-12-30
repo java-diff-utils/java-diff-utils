@@ -18,6 +18,7 @@ package com.github.difflib.patch;
 import static com.github.difflib.patch.Patch.CONFLICT_PRODUCES_MERGE_CONFLICT;
 import static java.util.stream.Collectors.joining;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.github.difflib.DiffUtils;
@@ -31,6 +32,27 @@ import org.junit.jupiter.api.Test;
  * @author tw
  */
 public class PatchWithMyerDiffTest {
+
+		@Test
+		public void fuzzyApplyReportsConflictForSingleLineMismatch() {
+				Patch<String> patch = DiffUtils.diff(Arrays.asList("old"), Arrays.asList("new"));
+
+				assertThrows(PatchFailedException.class, () -> patch.applyFuzzy(Arrays.asList("local"), 1));
+		}
+
+		@Test
+		public void fuzzyApplyCannotTrimPastTheShorterChunk() {
+				Patch<String> patch = DiffUtils.diff(Arrays.asList("a", "b", "c"), Arrays.asList("x"));
+
+				assertThrows(PatchFailedException.class, () -> patch.applyFuzzy(Arrays.asList("left", "b", "right"), 1));
+		}
+
+		@Test
+		public void fuzzyApplyDoesNotInsertLinesAfterTrimmingPastTheSource() {
+				Patch<String> patch = DiffUtils.diff(Arrays.asList("old"), Arrays.asList("a", "b", "c"));
+
+				assertThrows(PatchFailedException.class, () -> patch.applyFuzzy(Arrays.asList("local"), 1));
+		}
 
 		@Test
 		public void fuzzyApplyAfterShrinkingChange() throws PatchFailedException {

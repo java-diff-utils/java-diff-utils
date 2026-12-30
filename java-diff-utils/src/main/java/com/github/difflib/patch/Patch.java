@@ -126,7 +126,11 @@ public final class Patch<T> implements Serializable {
 
 		// negative for not found
 		private int findPositionFuzzy(PatchApplyingContext<T> ctx, AbstractDelta<T> delta) throws PatchFailedException {
-				for (int fuzz = 0; fuzz <= ctx.maxFuzz; fuzz++) {
+				// Each level trims both ends of the source and the replacement.
+				int maxFuzz = Math.min(
+								ctx.maxFuzz,
+								Math.min(delta.getSource().size(), delta.getTarget().size()) / 2);
+				for (int fuzz = 0; fuzz <= maxFuzz; fuzz++) {
 						ctx.currentFuzz = fuzz;
 						int foundPosition = findPositionWithFuzz(ctx, delta, fuzz);
 						if (foundPosition >= 0) {
