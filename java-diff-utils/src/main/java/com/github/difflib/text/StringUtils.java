@@ -22,14 +22,15 @@ import java.util.List;
 final class StringUtils {
 
 		/**
-		 * Replaces the HTML meta characters <code>&lt;</code>, <code>&gt;</code>,
+		 * Replaces the HTML meta characters <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>,
 		 * <code>&quot;</code> and <code>'</code> with their entities.
 		 *
 		 * @param str
 		 * @return str with its HTML meta characters escaped.
 		 */
 		public static String htmlEntites(String str) {
-				return str.replace("<", "&lt;")
+				return str.replace("&", "&amp;")
+						.replace("<", "&lt;")
 								.replace(">", "&gt;")
 								.replace("\"", "&quot;")
 								.replace("'", "&#39;");
