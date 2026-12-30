@@ -8,7 +8,7 @@
 
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/002c53aa0c924f71ac80a2f65446dfdd)](https://www.codacy.com/gh/java-diff-utils/java-diff-utils/dashboard?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=java-diff-utils/java-diff-utils&amp;utm_campaign=Badge_Grade)
 
-[![Maven Central](https://maven-badges.herokuapp.com/maven-central/io.github.java-diff-utils/java-diff-utils/badge.svg)](http://maven-badges.herokuapp.com/maven-central/io.github.java-diff-utils/java-diff-utils)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.java-diff-utils/java-diff-utils)](https://central.sonatype.com/artifact/io.github.java-diff-utils/java-diff-utils)
 
 ## Intro
 
