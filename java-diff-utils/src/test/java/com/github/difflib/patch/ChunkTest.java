@@ -43,6 +43,14 @@ class ChunkTest {
 		}
 
 		@Test
+		void verifyChunkBeforeTheStartOfTheTarget() throws PatchFailedException {
+				Chunk<Character> chunk = new Chunk<>(-1, toCharList("test"));
+
+				assertEquals(VerifyChunk.POSITION_OUT_OF_TARGET, chunk.verifyChunk(toCharList("prefix test suffix"), 0, -1));
+				assertEquals(VerifyChunk.POSITION_OUT_OF_TARGET, chunk.verifyChunk(toCharList("prefix test suffix"), 1, -1));
+		}
+
+		@Test
 		void arrayConstructorCopiesSourceLines() throws PatchFailedException {
 				String[] source = {"old"};
 				String[] revised = {"new"};
