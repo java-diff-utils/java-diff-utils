@@ -41,6 +41,8 @@ public class StringUtilsTest {
 		public void testHtmlEntitesEscapesQuotes() {
 				assertEquals("&lt;a href=&quot;x&quot;&gt;", StringUtils.htmlEntites("<a href=\"x\">"));
 				assertEquals("it&#39;s", StringUtils.htmlEntites("it's"));
+				assertEquals("a &amp; b", StringUtils.htmlEntites("a & b"));
+				assertEquals("&amp;lt;", StringUtils.htmlEntites("&lt;"));
 		}
 
 		/**
