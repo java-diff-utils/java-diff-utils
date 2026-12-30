@@ -16,6 +16,7 @@
 package com.github.difflib.unifieddiff;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.github.difflib.patch.PatchFailedException;
 import java.io.ByteArrayInputStream;
@@ -67,6 +68,51 @@ public class UnifiedDiffReaderFileBoundaryTest {
 				assertThat(text.getNewMode()).isNull();
 				assertThat(text.getRenameFrom()).isNull();
 				assertThat(text.getPatch().applyTo(Collections.singletonList("old"))).containsExactly("new");
+		}
+
+		@Test
+		public void testParseHeaderOnlyFilesWithSpacesInNames() throws IOException {
+				// written by git log -p -C --find-copies-harder, the names are those of --name-status
+				UnifiedDiff diff = UnifiedDiffReader.parseUnifiedDiff(
+								getClass().getResourceAsStream("header_only_files_with_spaces.diff"));
+
+				assertThat(diff.getFiles())
+								.extracting(UnifiedDiffFile::getFromFile, UnifiedDiffFile::getToFile)
+								.containsExactly(
+												tuple("a image.bin", "a image.bin"),
+												tuple("b empty.txt", "b empty.txt"),
+												tuple("c script.sh", "c script.sh"),
+												tuple("d template.txt", "d copy.txt"),
+												tuple("e old.txt", "e renamed.txt"),
+												tuple("f-plain.txt", "f not plain.txt"),
+												tuple("x b/old b", "x b/new b"),
+												tuple("b empty.txt", "b empty.txt"));
+		}
+
+		@Test
+		public void testParseRenameWithoutPrefixesAndWithSpacesInNames() throws IOException {
+				// written by git diff --no-prefix
+				String text = "diff --git a/old name.txt b/new name.txt\n"
+								+ "similarity index 100%\nrename from a/old name.txt\nrename to b/new name.txt\n";
+				UnifiedDiff diff =
+								UnifiedDiffReader.parseUnifiedDiff(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+
+				assertThat(diff.getFiles()).hasSize(1);
+				assertThat(diff.getFiles().get(0).getFromFile()).isEqualTo("a/old name.txt");
+				assertThat(diff.getFiles().get(0).getToFile()).isEqualTo("b/new name.txt");
+		}
+
+		@Test
+		public void testParseCopyWithRevisionKeepsNamesOfDiffCommand() throws IOException {
+				// svn diff --git adds the revision to the copy source
+				String text = "diff --git a/trunk/iota b/trunk/kappa\ncopy from trunk/iota@2\ncopy to trunk/kappa\n";
+				UnifiedDiff diff =
+								UnifiedDiffReader.parseUnifiedDiff(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+
+				assertThat(diff.getFiles()).hasSize(1);
+				assertThat(diff.getFiles().get(0).getCopyFrom()).isEqualTo("trunk/iota@2");
+				assertThat(diff.getFiles().get(0).getFromFile()).isEqualTo("trunk/iota");
+				assertThat(diff.getFiles().get(0).getToFile()).isEqualTo("trunk/kappa");
 		}
 
 		@Test

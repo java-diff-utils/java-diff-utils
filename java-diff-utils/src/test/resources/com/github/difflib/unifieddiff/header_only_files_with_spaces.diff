@@ -1,0 +1,28 @@
+diff --git a/a image.bin b/a image.bin
+index 20b5be9..88f3700 100644
+Binary files a/a image.bin and b/a image.bin differ
+diff --git a/b empty.txt b/b empty.txt
+new file mode 100644
+index 0000000..e69de29
+diff --git a/c script.sh b/c script.sh
+old mode 100644
+new mode 100755
+diff --git a/d template.txt b/d copy.txt
+similarity index 100%
+copy from d template.txt
+copy to d copy.txt
+diff --git a/e old.txt b/e renamed.txt
+similarity index 100%
+rename from e old.txt
+rename to e renamed.txt
+diff --git a/f-plain.txt b/f not plain.txt
+similarity index 100%
+rename from f-plain.txt
+rename to f not plain.txt
+diff --git a/x b/old b b/x b/new b
+similarity index 100%
+rename from x b/old b
+rename to x b/new b
+diff --git a/b empty.txt b/b empty.txt
+deleted file mode 100644
+index e69de29..0000000
