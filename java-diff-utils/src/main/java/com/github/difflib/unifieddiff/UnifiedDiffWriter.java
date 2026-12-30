@@ -16,6 +16,7 @@
 package com.github.difflib.unifieddiff;
 
 import com.github.difflib.patch.AbstractDelta;
+import com.github.difflib.patch.DeltaType;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.Writer;
@@ -65,6 +66,8 @@ public class UnifiedDiffWriter {
 				for (UnifiedDiffFile file : diff.getFiles()) {
 						List<AbstractDelta<String>> patchDeltas =
 										new ArrayList<>(file.getPatch().getDeltas());
+						// Unchanged lines are already taken from the original file as context.
+						patchDeltas.removeIf(delta -> delta.getType() == DeltaType.EQUAL);
 						if (!patchDeltas.isEmpty()) {
 								writeOrNothing(writer, file.getDiffCommand());
 								if (file.getIndex() != null) {
