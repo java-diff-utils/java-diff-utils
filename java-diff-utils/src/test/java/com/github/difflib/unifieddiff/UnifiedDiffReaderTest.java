@@ -610,4 +610,18 @@ public class UnifiedDiffReaderTest {
 						assertThat(diff.getFiles()).isEmpty();
 				});
 		}
+
+		@Test
+		public void testParseEmptyContextLineWithoutLeadingSpace() throws IOException, PatchFailedException {
+				// as written by diff --suppress-blank-empty and git with diff.suppressBlankEmpty
+				String text = "--- a/f\n+++ b/f\n@@ -1,4 +1,5 @@\n\n one\n+two\n\n three\n"
+								+ "--- a/g\n+++ b/g\n@@ -1 +1 @@\n-x\n+y\n";
+				UnifiedDiff diff =
+								UnifiedDiffReader.parseUnifiedDiff(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+
+				assertThat(diff.getFiles()).hasSize(2);
+				Patch<String> patch = diff.getFiles().get(0).getPatch();
+				assertThat(patch.applyTo(Arrays.asList("", "one", "", "three")))
+								.containsExactly("", "one", "two", "", "three");
+		}
 }
