@@ -376,7 +376,7 @@ public final class UnifiedDiffUtils {
 						unifiedDiff.add("--- " + originalFileNameTemp);
 						unifiedDiff.add("+++ " + revisedFileNameTemp);
 						unifiedDiff.add("@@ -0,0 +0,0 @@");
-				} else if (unifiedDiff.size() >= 3 && !unifiedDiff.get(2).contains("@@ -1,")) {
+				} else if (unifiedDiff.size() >= 3 && !startsWithFirstLine(unifiedDiff.get(2))) {
 						unifiedDiff.set(1, unifiedDiff.get(1));
 						unifiedDiff.add(2, "@@ -0,0 +0,0 @@");
 				}
@@ -385,67 +385,29 @@ public final class UnifiedDiffUtils {
 		}
 
 		// Insert the diff format to the original file
-		private static List<String> insertOrig(List<String> original, List<String> unifiedDiff) {
+		private static List<String> insertOrig(List<String> originalWithPrefix, List<String> unifiedDiff) {
 				List<String> result = new ArrayList<>();
-				List<List<String>> diffList = new ArrayList<>();
-				List<String> diff = new ArrayList<>();
-				for (int i = 0; i < unifiedDiff.size(); i++) {
-						String u = unifiedDiff.get(i);
-						if (u.startsWith("@@") && !"@@ -0,0 +0,0 @@".equals(u) && !u.contains("@@ -1,")) {
-								List<String> twoList = new ArrayList<>();
-								twoList.addAll(diff);
-								diffList.add(twoList);
-								diff.clear();
-								diff.add(u);
-								continue;
+				// index of the next line of the original file that is not in the result yet
+				int next = 0;
+				for (String u : unifiedDiff) {
+						if (u.startsWith("@@")) {
+								// the unchanged lines before this hunk
+								Map<String, Integer> map = getRowMap(u);
+								int hunkStart = map.get("orgDel") == 0 ? map.get("orgRow") : map.get("orgRow") - 1;
+								result.addAll(originalWithPrefix.subList(next, hunkStart));
+								next = hunkStart + map.get("orgDel");
 						}
-						if (i == unifiedDiff.size() - 1) {
-								diff.add(u);
-								List<String> twoList = new ArrayList<>();
-								twoList.addAll(diff);
-								diffList.add(twoList);
-								diff.clear();
-								break;
-						}
-						diff.add(u);
+						result.add(u);
 				}
-				insertOrig(diffList, result, original);
+				// the unchanged lines after the last hunk
+				result.addAll(originalWithPrefix.subList(next, originalWithPrefix.size()));
 				return result;
 		}
 
-		// Insert the diff format to the original file
-		private static void insertOrig(List<List<String>> diffList, List<String> result, List<String> original) {
-				for (int i = 0; i < diffList.size(); i++) {
-						List<String> diff = diffList.get(i);
-						List<String> nexDiff = i == diffList.size() - 1 ? null : diffList.get(i + 1);
-						String simb = i == 0 ? diff.get(2) : diff.get(0);
-						String nexSimb = nexDiff == null ? null : nexDiff.get(0);
-						insert(result, diff);
-						Map<String, Integer> map = getRowMap(simb);
-						if (null != nexSimb) {
-								Map<String, Integer> nexMap = getRowMap(nexSimb);
-								int start = 0;
-								if (map.get("orgRow") != 0) {
-										start = map.get("orgRow") + map.get("orgDel") - 1;
-								}
-								int end = nexMap.get("revRow") - 2;
-								insert(result, getOrigList(original, start, end));
-						}
-						int start = map.get("orgRow") + map.get("orgDel") - 1;
-						start = start == -1 ? 0 : start;
-						if (simb.contains("@@ -1,") && null == nexSimb && map.get("orgDel") != original.size()) {
-								insert(result, getOrigList(original, start, original.size() - 1));
-						} else if (null == nexSimb && (map.get("orgRow") + map.get("orgDel") - 1) < original.size()) {
-								insert(result, getOrigList(original, start, original.size() - 1));
-						}
-				}
-		}
-
-		// Insert the unchanged content in the source file into result
-		private static void insert(List<String> result, List<String> noChangeContent) {
-				for (String ins : noChangeContent) {
-						result.add(ins);
-				}
+		// Whether the hunk starts with the first line of the original file. An empty range names the line before it.
+		private static boolean startsWithFirstLine(String hunkHeader) {
+				Map<String, Integer> map = getRowMap(hunkHeader);
+				return map.get("orgRow") == 1 && map.get("orgDel") != 0;
 		}
 
 		// Parse the line containing @@ to get the modified line number to delete or add a few lines
@@ -463,17 +425,5 @@ public final class UnifiedDiffUtils {
 						map.put("revAdd", revSp.length > 1 ? Integer.valueOf(revSp[1]) : 1);
 				}
 				return map;
-		}
-
-		// Get the specified part of the line from the original file
-		private static List<String> getOrigList(List<String> originalWithPrefix, int start, int end) {
-				List<String> list = new ArrayList<>();
-				if (originalWithPrefix.size() >= 1 && start <= end && end < originalWithPrefix.size()) {
-						int startTemp = start;
-						for (; startTemp <= end; startTemp++) {
-								list.add(originalWithPrefix.get(startTemp));
-						}
-				}
-				return list;
 		}
 }
