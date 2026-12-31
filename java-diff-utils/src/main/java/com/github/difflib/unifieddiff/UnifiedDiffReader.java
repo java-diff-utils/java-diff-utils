@@ -120,6 +120,18 @@ public final class UnifiedDiffReader {
 						LOG.log(Level.FINE, "header parsing");
 						while (line != null) {
 								LOG.log(Level.FINE, "parsing line {0}", line);
+								// a data line after a completed chunk belongs to no chunk: the counts in
+								// the chunk header already decided how many lines it carries, so an extra
+								// '+'/'-' line here is not header text. accepting it as header would hide
+								// it from this reader while other parsers apply it as a change.
+								if (!data.getFiles().isEmpty()
+												&& (line.startsWith("+") || line.startsWith("-"))
+												&& !FROM_FILE.validLine(line)
+												&& !TO_FILE.validLine(line)
+												&& !(line.startsWith("--") && !line.startsWith("---"))) {
+										throw new UnifiedDiffParserException(
+														"data line outside a chunk, after the chunk counts were already fulfilled: " + line);
+								}
 								if (validLine(
 												line,
 												DIFF_COMMAND,
