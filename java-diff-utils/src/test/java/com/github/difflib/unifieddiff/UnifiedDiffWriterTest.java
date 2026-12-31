@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.github.difflib.DiffUtils;
+import com.github.difflib.UnifiedDiffUtils;
 import com.github.difflib.patch.Patch;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -85,6 +86,21 @@ public class UnifiedDiffWriterTest {
 				assertEquals("--- /dev/null", lines[0]);
 				assertEquals("+++ revised", lines[1]);
 				assertEquals("@@ -0,0 +1,2 @@", lines[2]);
+		}
+
+		@Test
+		public void testWriteDeletedFile() throws Exception {
+				List<String> original = Arrays.asList("line1", "line2");
+				List<String> revised = Collections.emptyList();
+				UnifiedDiff diff = UnifiedDiff.from(
+								null, null, UnifiedDiffFile.from("a/old.txt", null, DiffUtils.diff(original, revised)));
+
+				StringWriter writer = new StringWriter();
+				UnifiedDiffWriter.write(diff, name -> original, writer, 1);
+
+				List<String> lines = Arrays.asList(writer.toString().split("\\n"));
+				assertEquals(Arrays.asList("--- a/old.txt", "+++ /dev/null", "@@ -1,2 +0,0 @@", "-line1", "-line2"), lines);
+				assertEquals(revised, UnifiedDiffUtils.parseUnifiedDiff(lines).applyTo(original));
 		}
 
 		@Test
