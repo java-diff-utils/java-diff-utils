@@ -210,7 +210,7 @@ public final class Patch<T> implements Serializable {
 		public static final ConflictOutput<String> CONFLICT_PRODUCES_MERGE_CONFLICT =
 						(VerifyChunk verifyChunk, AbstractDelta<String> delta, List<String> result) -> {
 								int position = delta.getSource().getPosition();
-								if (position <= result.size()) {
+								if (position >= 0 && position <= result.size()) {
 										int lineCount = Math.min(delta.getSource().size(), result.size() - position);
 										List<String> conflictingLines = result.subList(position, position + lineCount);
 										List<String> conflict = new ArrayList<>();

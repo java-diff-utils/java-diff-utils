@@ -18,6 +18,7 @@ package com.github.difflib.patch;
 import static com.github.difflib.patch.Patch.CONFLICT_PRODUCES_MERGE_CONFLICT;
 import static java.util.stream.Collectors.joining;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.github.difflib.DiffUtils;
@@ -95,6 +96,22 @@ public class PatchWithMyerDiffTest {
 				assertEquals(
 								Arrays.asList("prefix", "<<<<<< HEAD", "======", "old", ">>>>>>> PATCH"),
 								patch.applyTo(Arrays.asList("prefix")));
+		}
+
+		@Test
+		public void deltaBeforeTheStartOfTheTargetIsReportedAsConflict() {
+				Patch<String> patch = new Patch<>();
+				patch.addDelta(new ChangeDelta<>(new Chunk<>(-1, Arrays.asList("one")), new Chunk<>(-1, Arrays.asList("ONE"))));
+
+				assertThrows(PatchFailedException.class, () -> patch.applyTo(Arrays.asList("one", "two")));
+		}
+
+		@Test
+		public void mergeConflictRejectsDeltaBeforeTheStartOfTheTarget() {
+				Patch<String> patch = new Patch<String>().withConflictOutput(CONFLICT_PRODUCES_MERGE_CONFLICT);
+				patch.addDelta(new ChangeDelta<>(new Chunk<>(-1, Arrays.asList("one")), new Chunk<>(-1, Arrays.asList("ONE"))));
+
+				assertThrows(UnsupportedOperationException.class, () -> patch.applyTo(Arrays.asList("one", "two")));
 		}
 
 		@Test
