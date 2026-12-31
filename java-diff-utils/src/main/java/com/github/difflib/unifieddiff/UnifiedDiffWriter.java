@@ -71,10 +71,11 @@ public class UnifiedDiffWriter {
 										writer.accept("index " + file.getIndex());
 								}
 
-								writer.accept("--- " + (file.getFromFile() == null ? "/dev/null" : file.getFromFile()));
+								writer.accept("--- "
+												+ (file.getFromFile() == null ? "/dev/null" : QuotedFileName.encode(file.getFromFile())));
 
 								if (file.getToFile() != null) {
-										writer.accept("+++ " + file.getToFile());
+										writer.accept("+++ " + QuotedFileName.encode(file.getToFile()));
 								}
 
 								List<String> originalLines = originalLinesProvider.apply(file.getFromFile());

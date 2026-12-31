@@ -1,0 +1,42 @@
+diff --git "a/gr\303\266\303\237e 1.sh" "b/gr\303\266\303\237e 1.sh"
+old mode 100644
+new mode 100755
+diff --git "a/gr\303\274n.txt" "b/gr\303\274n.txt"
+index 3267d42..ec85ec4 100644
+--- "a/gr\303\274n.txt"
++++ "b/gr\303\274n.txt"
+@@ -2,3 +2,3 @@ one
+ two
+-x
++X
+ four
+diff --git "a/vorlage \303\244.txt" "b/kopie \303\244.txt"
+similarity index 100%
+copy from "vorlage \303\244.txt"
+copy to "kopie \303\244.txt"
+diff --git "a/leer \303\274.txt" "b/leer \303\274.txt"
+deleted file mode 100644
+index 286c5f5..0000000
+--- "a/leer \303\274.txt"	
++++ /dev/null
+@@ -1 +0,0 @@
+-gone
+diff --git "a/tab\t\"q\"\\.txt" "b/tab\t\"q\"\\.txt"
+new file mode 100644
+index 0000000..3e75765
+--- /dev/null
++++ "b/tab\t\"q\"\\.txt"
+@@ -0,0 +1 @@
++new
+diff --git "a/\346\227\245\346\234\254.txt" "b/\346\234\254\346\227\245.txt"
+similarity index 91%
+rename from "\346\227\245\346\234\254.txt"
+rename to "\346\234\254\346\227\245.txt"
+index 6e38991..1b84535 100644
+--- "a/\346\227\245\346\234\254.txt"
++++ "b/\346\234\254\346\227\245.txt"
+@@ -2,3 +2,3 @@ one
+ two
+-y
++Y
+ four
