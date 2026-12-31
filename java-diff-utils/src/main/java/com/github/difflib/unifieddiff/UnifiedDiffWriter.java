@@ -75,6 +75,8 @@ public class UnifiedDiffWriter {
 
 								if (file.getToFile() != null) {
 										writer.accept("+++ " + file.getToFile());
+								} else {
+										writer.accept("+++ /dev/null");
 								}
 
 								List<String> originalLines = originalLinesProvider.apply(file.getFromFile());
