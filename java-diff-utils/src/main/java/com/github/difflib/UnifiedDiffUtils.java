@@ -50,6 +50,8 @@ public final class UnifiedDiffUtils {
 				Patch<String> patch = new Patch<>();
 
 				int old_ln = 0;
+				int oldRemaining = 0;
+				int newRemaining = 0;
 				int new_ln = 0;
 				String tag;
 				String rest;
@@ -68,6 +70,11 @@ public final class UnifiedDiffUtils {
 								// Parse the @@ header
 								old_ln = m.group(1) == null ? 1 : Integer.parseInt(m.group(1));
 								new_ln = m.group(3) == null ? 1 : Integer.parseInt(m.group(3));
+								// the chunk header counts decide how many data lines belong to the
+								// chunk. lines beyond them belong to no chunk and must not be applied
+								// as changes, matching UnifiedDiffReader.
+								oldRemaining = m.group(2) == null ? 1 : Integer.parseInt(m.group(2));
+								newRemaining = m.group(4) == null ? 1 : Integer.parseInt(m.group(4));
 
 								// an empty range names the line before it
 								if ("0".equals(m.group(2))) {
@@ -86,11 +93,21 @@ public final class UnifiedDiffUtils {
 								if (line.length() > 0) {
 										tag = line.substring(0, 1);
 										rest = line.substring(1);
-										if (" ".equals(tag) || "+".equals(tag) || "-".equals(tag)) {
+										if (" ".equals(tag) && oldRemaining > 0 && newRemaining > 0) {
 												rawChunk.add(new String[] {tag, rest});
+												oldRemaining--;
+												newRemaining--;
+										} else if ("-".equals(tag) && oldRemaining > 0) {
+												rawChunk.add(new String[] {tag, rest});
+												oldRemaining--;
+										} else if ("+".equals(tag) && newRemaining > 0) {
+												rawChunk.add(new String[] {tag, rest});
+												newRemaining--;
 										}
-								} else {
+								} else if (oldRemaining > 0 && newRemaining > 0) {
 										rawChunk.add(new String[] {" ", ""});
+										oldRemaining--;
+										newRemaining--;
 								}
 						}
 				}
