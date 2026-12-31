@@ -226,11 +226,25 @@ public final class UnifiedDiffReader {
 		}
 
 		static String[] parseFileNames(String line) {
-				String[] split = line.split(" ");
-				if (split.length < 4) {
+				List<String> split = new ArrayList<>();
+				int start = 0;
+				while (start < line.length()) {
+						// a quoted name can contain spaces
+						int end = line.charAt(start) == '"' ? QuotedFileName.endOf(line, start) : -1;
+						end = line.indexOf(' ', Math.max(start, end));
+						if (end < 0) {
+								end = line.length();
+						}
+						split.add(line.substring(start, end));
+						start = end + 1;
+				}
+				if (split.size() < 4) {
 						throw new UnifiedDiffParserException("expected a diff command line with two file names, but got: " + line);
 				}
-				return new String[] {split[2].replaceAll("^a/", ""), split[3].replaceAll("^b/", "")};
+				return new String[] {
+						QuotedFileName.decode(split.get(2)).replaceAll("^a/", ""),
+						QuotedFileName.decode(split.get(3)).replaceAll("^b/", "")
+				};
 		}
 
 		private static final Logger LOG = Logger.getLogger(UnifiedDiffReader.class.getName());
@@ -415,19 +429,19 @@ public final class UnifiedDiffReader {
 		}
 
 		private void processRenameFrom(MatchResult match, String line) {
-				actualFile.setRenameFrom(match.group(1));
+				actualFile.setRenameFrom(QuotedFileName.decode(match.group(1)));
 		}
 
 		private void processRenameTo(MatchResult match, String line) {
-				actualFile.setRenameTo(match.group(1));
+				actualFile.setRenameTo(QuotedFileName.decode(match.group(1)));
 		}
 
 		private void processCopyFrom(MatchResult match, String line) {
-				actualFile.setCopyFrom(match.group(1));
+				actualFile.setCopyFrom(QuotedFileName.decode(match.group(1)));
 		}
 
 		private void processCopyTo(MatchResult match, String line) {
-				actualFile.setCopyTo(match.group(1));
+				actualFile.setCopyTo(QuotedFileName.decode(match.group(1)));
 		}
 
 		private void processNewFileMode(MatchResult match, String line) {
@@ -467,7 +481,7 @@ public final class UnifiedDiffReader {
 						line = line.substring(0, matcher.start());
 				}
 				line = line.split("\t")[0];
-				return line.substring(4).replaceFirst("^(a|b|old|new)/", "").trim();
+				return QuotedFileName.decode(line.substring(4).trim()).replaceFirst("^(a|b|old|new)/", "");
 		}
 
 		private String extractTimestamp(String line) {
