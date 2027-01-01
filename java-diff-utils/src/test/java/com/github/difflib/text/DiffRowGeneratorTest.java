@@ -18,6 +18,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -255,6 +256,31 @@ public class DiffRowGeneratorTest {
 				assertEquals(
 								"[CHANGE,<span class=\"editOldInline\">Test</span><span class=\"editNewInline\">ester</span> <br/>feature<span class=\"editNewInline\"> best</span>,ester feature best]",
 								rows.get(0).toString());
+		}
+
+		@Test
+		public void testInlineDiffByWordClosesTagsAtLineEnd() {
+				DiffRowGenerator generator = DiffRowGenerator.create()
+								.showInlineDiffs(true)
+								.inlineDiffByWord(true)
+								.oldTag(f -> f ? "<o>" : "</o>")
+								.newTag(f -> f ? "<n>" : "</n>")
+								.build();
+				List<DiffRow> rows =
+								generator.generateDiffRows(Arrays.asList("a();", "b();"), Arrays.asList("    a();", "    b();"));
+				print(rows);
+
+				assertEquals(2, rows.size());
+				assertEquals("[CHANGE,a();,<n>    </n>a();]", rows.get(0).toString());
+				assertEquals("[CHANGE,b();,<n>    </n>b();]", rows.get(1).toString());
+		}
+
+		@Test
+		public void testWrapInTagSplitsElementWithLinefeed() {
+				List<String> sequence = new ArrayList<>(Arrays.asList("a", " \n\n  ", "b", " ", "c"));
+				DiffRowGenerator.wrapInTag(sequence, 0, 3, DiffRow.Tag.DELETE, (tag, f) -> f ? "<o>" : "</o>", null, false);
+
+				assertEquals("<o>a </o>\n\n<o>  b</o> c", String.join("", sequence));
 		}
 
 		@Test

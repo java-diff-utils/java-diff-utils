@@ -82,6 +82,8 @@ public final class DiffRowGenerator {
 
 		public static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
+		private static final Pattern LINEFEED_PATTERN = Pattern.compile("\n");
+
 		public static final Function<InlineDeltaMergeInfo, List<AbstractDelta<String>>> DEFAULT_INLINE_DELTA_MERGER =
 						InlineDeltaMergeInfo::getDeltas;
 
@@ -136,6 +138,17 @@ public final class DiffRowGenerator {
 						Function<String, String> processDiffs,
 						boolean replaceLinefeedWithSpace) {
 				int endPos = endPosition;
+
+				// a linefeed needs its own element, so that the tag is closed at the line end
+				for (int i = endPos - 1; i >= startPosition; i--) {
+						String element = sequence.get(i);
+						if (element.length() > 1 && element.contains("\n")) {
+								List<String> parts = splitStringPreserveDelimiter(element, LINEFEED_PATTERN);
+								sequence.remove(i);
+								sequence.addAll(i, parts);
+								endPos += parts.size() - 1;
+						}
+				}
 
 				while (endPos >= startPosition) {
 
